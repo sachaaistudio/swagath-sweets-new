@@ -1,0 +1,4 @@
+# The finished website is in the site folder, so there is nothing to build
+[build]
+  publish = "site"
+  command = "echo 'Nothing to build'"
