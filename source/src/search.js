@@ -6,5 +6,7 @@ const index = PRODUCTS.map(p => ({ p, name: tidy(p.name), all: tidy([p.name, p.a
 export function search(q) {
   const parts = tidy(q).split(' ').filter(Boolean); if (!parts.length) return PRODUCTS;
   const starts = (text, w) => (' ' + text).includes(' ' + w);
-  return index.filter(x => parts.every(w => starts(x.all, w))).sort((a, b) => parts.every(w => starts(b.name, w)) - parts.every(w => starts(a.name, w))).map(x => x.p);
+  if (/\d/.test(q)) { const exact = index.filter(x => ` ${x.all} `.includes(` ${parts.join(' ')} `)); if (exact.length) return exact.map(x => x.p); } // a box code such as DF-1 finds that box only
+  const whole = x => (' ' + x.name + ' ').includes(` ${parts.join(' ')} `);
+  return index.filter(x => parts.every(w => starts(x.all, w))).sort((a, b) => whole(b) - whole(a) || parts.every(w => starts(b.name, w)) - parts.every(w => starts(a.name, w))).map(x => x.p);
 }

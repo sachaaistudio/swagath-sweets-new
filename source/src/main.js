@@ -1,6 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
-import { PRODUCTS, BEST, packsOf, SHOP } from './products.js';
+import { PRODUCTS, GROUPS, groupOf, BEST, packsOf, SHOP } from './products.js';
 import laddu from './img/cut-laddu.webp';
 import jamun from './img/cut-jamun.webp';
 import katli from './img/cut-katli.webp';
@@ -43,18 +43,33 @@ picker.addEventListener('click', e => { const b = e.target.closest('button'); if
 $$('a[href="#sweets"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goBeat(1); }));
 
 /* ---------- Shop ---------- */
-$('.grid').innerHTML = PRODUCTS.map(p => `<article class="card" data-id="${p.id}">
-  <div class="shot" style="background:${p.bg || '#5A0F1E'}"><img class="photo" decoding="async" alt="${p.name}" src="${p.photo}" style="object-position:${p.focus}">${heart(p)}</div>
-  <div class="row"><h3>${p.name}</h3><b>${money(p.price)}</b></div><p>${p.line}</p>
-  <div class="act"><fieldset class="packs" aria-label="Pack size for ${p.name}">${packsOf(p).map((k, i) => `<label><input type="radio" name="pack-${p.id}" value="${k.id}" ${i ? '' : 'checked'}><span>${k.label}</span></label>`).join('')}</fieldset>
-  <button class="btn add" type="button" data-card="${p.id}">Add to cart</button></div></article>`).join('');
+const PEEK = 9; // a long group starts with this many, and a button shows the rest
+const grid = $('.grid'), groups = $('.groups'), more = $('.more'); let group = 'sweets', full = false;
+const img = p => `alt="${p.name}" src="${p.photo}" ${p.photo.startsWith('data:') ? '' : 'loading="lazy" '}decoding="async" style="object-position:${p.focus}"`;
+const askFor = p => `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(`Hi Swagath Sweets, I’d like to know the sizes and prices for: ${p.name} (gift hampers).`)}`;
+const ask = p => `<a class="btn ask" href="${askFor(p)}" target="_blank" rel="noopener" aria-label="Ask about ${p.name} on WhatsApp">Ask on WhatsApp</a>`;
+const cardOf = p => `<article class="card" data-id="${p.id}">
+  <div class="shot" style="background:${p.bg || '#5A0F1E'}"><img class="photo" ${img(p)}>${heart(p)}</div>
+  <div class="row"><h3>${p.name}</h3>${p.ask ? '' : `<b>${money(p.price)}</b>`}</div><p>${p.line}</p>
+  <div class="act">${p.ask ? ask(p) : `<fieldset class="packs" aria-label="Pack size for ${p.name}">${packsOf(p).map((k, i) => `<label><input type="radio" name="pack-${p.id}" value="${k.id}" ${i ? '' : 'checked'}><span>${k.label}</span></label>`).join('')}</fieldset>
+  <button class="btn add" type="button" data-card="${p.id}" aria-label="Add ${p.name} to cart">Add to cart</button>`}</div></article>`;
+groups.innerHTML = GROUPS.map(g => `<button type="button" data-group="${g.id}">${g.name}</button>`).join('');
+function drawShop(id, all) {
+  group = id; full = all; const g = GROUPS.find(x => x.id === id), list = PRODUCTS.filter(p => groupOf(p) === id), wide = id !== 'sweets', cut = wide && !all && list.length > PEEK + 3;
+  grid.classList.toggle('wide', wide); grid.classList.toggle('pair', list.length === 4); grid.innerHTML = (cut ? list.slice(0, PEEK) : list).map(cardOf).join('');
+  $('.shophead p').textContent = g.note; more.hidden = !cut; more.textContent = `Show all ${list.length} ${g.name.toLowerCase()}`;
+  $$('button', groups).forEach(b => b.setAttribute('aria-pressed', b.dataset.group === id));
+}
+drawShop('sweets', false);
+groups.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; drawShop(b.dataset.group, false); below.refresh(); if (groups.scrollWidth > groups.clientWidth) groups.scrollTo({ left: b.offsetLeft - groups.clientWidth / 2 + b.offsetWidth / 2, behavior: calm ? 'auto' : 'smooth' }); });
+more.addEventListener('click', () => { drawShop(group, true); below.refresh(); $('.heart', grid.children[PEEK]).focus({ preventScroll: true }); });
 const CUT = { laddu, jamun, katli, mysore }; // these stand free of a background; any other sweet shows its photo in a round frame
 $('.best ul').innerHTML = BEST.map(id => PRODUCTS.find(p => p.id === id)).map(p => { const k = packsOf(p)[0], cut = CUT[p.model]; return `<li><div class="dish"><img ${cut ? '' : 'class="round" '}decoding="async" alt="" src="${cut || p.photo}"></div>
   <h3>${p.name}</h3><p><b>${money(priceOf(p, k))}</b> for ${k.label}</p>
   <div class="act">${heart(p)}<button class="btn add" type="button" data-add="${p.id}:${k.id}" aria-label="Add ${p.name} to cart">Add to cart</button></div></li>`; }).join('');
-$('.grid').addEventListener('change', e => { const c = e.target.closest('.card'), p = PRODUCTS.find(x => x.id === c.dataset.id); $('.row b', c).textContent = money(priceOf(p, packsOf(p).find(k => k.id === e.target.value))); });
+grid.addEventListener('change', e => { const c = e.target.closest('.card'), p = PRODUCTS.find(x => x.id === c.dataset.id); if (p.photos) $('.photo', c).src = p.photos[e.target.value]; $('.row b', c).textContent = money(priceOf(p, packsOf(p).find(k => k.id === e.target.value))); });
 
-(async () => { for (const i of $$('.card .photo')) await i.decode().catch(() => {}); })(); // ready before the cards slide in
+(async () => { for (const i of $$('.card .photo:not([loading])')) await i.decode().catch(() => {}); })(); // ready before the cards slide in
 $$('[data-logo]').forEach(i => i.src = i.dataset.logo ? logoLight : logo);
 
 /* ---------- Cart ---------- */
@@ -86,7 +101,7 @@ function linkWa() {
 }
 
 /* ---------- Favourites and search ---------- */
-const rowOf = p => { const k = packsOf(p)[0]; return `<li><img alt="" src="${p.photo}" style="object-position:${p.focus}"><strong><button type="button" class="see" data-see="${p.id}">${p.name}</button><small>${money(priceOf(p, k))} for ${k.label}</small></strong>${heart(p)}<button class="btn add" type="button" data-add="${p.id}:${k.id}">Add to cart</button></li>`; };
+const rowOf = p => { const k = !p.ask && packsOf(p)[0]; return `<li><img alt="" loading="lazy" src="${p.photo}" style="object-position:${p.focus}"><strong><button type="button" class="see" data-see="${p.id}">${p.name}</button><small>${k ? `${money(priceOf(p, k))} for ${k.label}` : 'Price on request'}</small></strong>${heart(p)}${k ? `<button class="btn add" type="button" data-add="${p.id}:${k.id}">Add to cart</button>` : ask(p)}</li>`; };
 function drawFavs() {
   const n = favs().length, b = $('b', favBtn); b.textContent = n; b.hidden = !n; favBtn.setAttribute('aria-label', `Favourites, ${n} ${n === 1 ? 'sweet' : 'sweets'}`);
   $$('[data-fav]').forEach(h => h.setAttribute('aria-pressed', isFav(h.dataset.fav)));
@@ -95,13 +110,14 @@ function drawFavs() {
 }
 function drawFound() {
   const q = field.value.trim(), list = search(q);
-  $('.found').textContent = !q ? 'All our sweets' : list.length ? `${list.length} ${list.length === 1 ? 'sweet' : 'sweets'} found` : `Nothing matches “${q}”. Try ladoo, burfi or kaju.`;
+  $('.found').textContent = !q ? 'All our sweets and gift boxes' : list.length ? `${list.length} ${list.length === 1 ? 'result' : 'results'}` : `Nothing matches “${q}”. Try ladoo, burfi or kaju.`;
   $('.lines', findBox).innerHTML = list.map(rowOf).join(''); $('.lines', findBox).scrollTop = 0;
 }
 function see(id) { // go straight to a sweet in the shop and point it out
+  const g = groupOf(PRODUCTS.find(p => p.id === id)); if (g !== group || !$(`.card[data-id="${id}"]`)) { drawShop(g, true); below.refresh(); }
   const card = $(`.card[data-id="${id}"]`); let y = 0; for (let e = card; e; e = e.offsetParent) y += e.offsetTop;
   $$('dialog[open]').forEach(d => d.close()); scrollTo({ top: y - 100, behavior: 'instant' }); below.jump();
-  $('[data-card]', card).focus({ preventScroll: true }); card.classList.add('spot'); setTimeout(() => card.classList.remove('spot'), 1800);
+  $('.act .btn', card).focus({ preventScroll: true }); card.classList.add('spot'); setTimeout(() => card.classList.remove('spot'), 1800);
 }
 onFavs(drawFavs); drawFavs();
 favBtn.addEventListener('click', () => favBox.showModal());
@@ -124,11 +140,13 @@ document.addEventListener('click', e => {
 cartBtn.addEventListener('click', () => { hideAdded(); drawCart(); drawer.showModal(); });
 onCart(drawCart); drawCart();
 
-const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Swagath Sweets, Lashkar Bazaar, Hanamkonda, Telangana 506001');
+const maps = q => `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Swagath Sweets, ' + q)}" target="_blank" rel="noopener">Get directions</a>`;
+const call = s => `<a href="tel:${s.dial}">${s.phone}</a>`, two = SHOP.second;
 $('.visit dl').innerHTML = [
-  ['Address', `${SHOP.address.join('<br>')}<br><a href="${maps}" target="_blank" rel="noopener">Get directions</a>`],
+  ['Hanamkonda', `${SHOP.address.join('<br>')}<br>${call(SHOP)} ${maps('Lashkar Bazaar, Hanamkonda, Telangana 506001')}`],
+  ['Pochammaidan', two && `${two.address.join('<br>')}<br>${call(two)} ${maps(two.address.join(', '))}`],
   ['Open', SHOP.hours],
-  ['Phone', `<a href="tel:${SHOP.dial}">${SHOP.phone}</a>`],
+  ['Write to us', `<a href="mailto:${SHOP.email}">${SHOP.email}</a><br><a href="https://www.instagram.com/${SHOP.instagram}/" target="_blank" rel="noopener">Instagram</a> <a href="https://www.facebook.com/${SHOP.facebook}" target="_blank" rel="noopener">Facebook</a>`],
 ].filter(f => f[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 
 /* ---------- Layout ---------- */
