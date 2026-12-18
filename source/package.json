@@ -1,0 +1,16 @@
+{
+  "name": "swagath-sweets",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs ../site/index.html" },
+  "dependencies": {
+    "@fontsource-variable/anek-latin": "^5",
+    "@fontsource/anek-devanagari": "^5",
+    "@fontsource/anek-kannada": "^5",
+    "@fontsource/anek-malayalam": "^5",
+    "@fontsource/anek-telugu": "^5",
+    "@fontsource/rozha-one": "^5",
+    "esbuild": "^0.25.0",
+    "three": "^0.180.0"
+  }
+}

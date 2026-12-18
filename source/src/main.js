@@ -1,0 +1,218 @@
+import './style.css';
+import * as THREE from 'three';
+import { PRODUCTS, BEST, packsOf, SHOP } from './products.js';
+import laddu from './img/cut-laddu.webp';
+import jamun from './img/cut-jamun.webp';
+import katli from './img/cut-katli.webp';
+import mysore from './img/cut-mysore.webp';
+import logo from './img/swagath-logo.png';
+import logoLight from './img/swagath-logo-light.png'; // cream lettering, for dark backgrounds
+import { cart, change, onCart, money, priceOf } from './cart.js';
+import { favs, isFav, toggleFav, onFavs } from './favs.js';
+import { search } from './search.js';
+import { Stage } from './stage.js';
+import { motion } from './motion.js';
+import { clamp, step, hex, mix, mix3 } from './textures.js';
+
+const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lite = matchMedia('(max-width: 820px)').matches || (navigator.hardwareConcurrency || 8) <= 4;
+const shown = PRODUCTS.filter(p => p.stage && p.model).sort((a, b) => (a.order || 0) - (b.order || 0));
+const HEART = $('.favbtn .ic').outerHTML;
+const heart = p => `<button class="heart" type="button" data-fav="${p.id}" aria-pressed="${isFav(p.id)}" aria-label="Favourite ${p.name}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2C5.6 15.6 3 12.6 3 9.1 3 6.4 5.1 4.4 7.6 4.4c1.8 0 3.4 1 4.4 2.7 1-1.7 2.6-2.7 4.4-2.7 2.5 0 4.6 2 4.6 4.7 0 3.5-2.6 6.5-9 11.1Z"/></svg></button>`;
+const buy = p => `<div class="buy"><span>${money(p.price)}<small>for 250 g</small></span>${heart(p)}<button class="btn ${p.bg === '#FFC72C' ? '' : 'add'}" type="button" data-add="${p.id}:250">Add to cart</button></div>`;
+
+/* ---------- Beats of the 3D scroll ---------- */
+const beats = [
+  { word: 'Swagath', bg: '#FFEFC9', ink: '#2B1A14', pop: '#5A0F1E', html: `<h1>Swagath Sweets</h1><p>Swagath means welcome. We say it with ghee, sugar and a warm plate.</p><a class="btn" href="#shop">Shop sweets</a>` },
+  ...shown.map(p => ({ ...p, html: `<h3>${p.name}</h3><p>${p.line}</p>${buy(p)}` })),
+].map(b => ({ ...b, _bg: hex(b.bg), _ink: hex(b.ink), _glow: { '#5A0F1E': 1 }[b.bg] || 0 }));
+const LAST = beats.length - 1, UNITS = LAST + .35;
+
+const stageEl = $('.stage'), pin = $('.pin'), view = $('.view'), canvas = $('canvas'), wordsEl = $('.words'), copyEl = $('.copy'), picker = $('.picker');
+const MELT = 85; // extra scroll (vh) after the last sweet, while the dark stage turns into the white shop
+stageEl.style.height = UNITS * 92 + MELT + 100 + 'vh';
+wordsEl.innerHTML = beats.map(b => `<span style="color:${b.pop}">${b.word}</span>`).join('');
+copyEl.innerHTML = beats.map(b => `<div>${b.html}</div>`).join('');
+picker.innerHTML = shown.map((p, i) => `<button type="button" data-beat="${i + 1}">${p.word}</button>`).join('');
+const words = $$('span', wordsEl), copies = [...copyEl.children], picks = $$('button', picker);
+
+const meltLength = () => stageEl.offsetHeight * MELT / (UNITS * 92 + MELT + 100), scrollable = () => stageEl.offsetHeight - innerHeight - meltLength();
+const goBeat = i => scrollTo({ top: stageEl.offsetTop + i / UNITS * scrollable(), behavior: calm ? 'auto' : 'smooth' });
+picker.addEventListener('click', e => { const b = e.target.closest('button'); if (b) goBeat(+b.dataset.beat); });
+$$('a[href="#sweets"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goBeat(1); }));
+
+/* ---------- Shop ---------- */
+$('.grid').innerHTML = PRODUCTS.map(p => `<article class="card" data-id="${p.id}">
+  <div class="shot" style="background:${p.bg || '#5A0F1E'}"><img class="photo" decoding="async" alt="${p.name}" src="${p.photo}" style="object-position:${p.focus}">${heart(p)}</div>
+  <div class="row"><h3>${p.name}</h3><b>${money(p.price)}</b></div><p>${p.line}</p>
+  <div class="act"><fieldset class="packs" aria-label="Pack size for ${p.name}">${packsOf(p).map((k, i) => `<label><input type="radio" name="pack-${p.id}" value="${k.id}" ${i ? '' : 'checked'}><span>${k.label}</span></label>`).join('')}</fieldset>
+  <button class="btn add" type="button" data-card="${p.id}">Add to cart</button></div></article>`).join('');
+const CUT = { laddu, jamun, katli, mysore }; // these stand free of a background; any other sweet shows its photo in a round frame
+$('.best ul').innerHTML = BEST.map(id => PRODUCTS.find(p => p.id === id)).map(p => { const k = packsOf(p)[0], cut = CUT[p.model]; return `<li><div class="dish"><img ${cut ? '' : 'class="round" '}decoding="async" alt="" src="${cut || p.photo}"></div>
+  <h3>${p.name}</h3><p><b>${money(priceOf(p, k))}</b> for ${k.label}</p>
+  <div class="act">${heart(p)}<button class="btn add" type="button" data-add="${p.id}:${k.id}" aria-label="Add ${p.name} to cart">Add to cart</button></div></li>`; }).join('');
+$('.grid').addEventListener('change', e => { const c = e.target.closest('.card'), p = PRODUCTS.find(x => x.id === c.dataset.id); $('.row b', c).textContent = money(priceOf(p, packsOf(p).find(k => k.id === e.target.value))); });
+
+(async () => { for (const i of $$('.card .photo')) await i.decode().catch(() => {}); })(); // ready before the cards slide in
+$$('[data-logo]').forEach(i => i.src = i.dataset.logo ? logoLight : logo);
+
+/* ---------- Cart ---------- */
+const drawer = $('.drawer:not(.favs)'), favBox = $('.favs'), findBox = $('.find'), favBtn = $('.favbtn'), field = $('#q'), toast = $('.toast'), cartBtn = $('.cartbtn'); let toastT;
+const say = t => { toast.textContent = t; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 1700); };
+const addedBox = $('.added'); let addedT;
+const hideAdded = () => addedBox.classList.remove('on'), waitAdded = () => { clearTimeout(addedT); addedT = setTimeout(hideAdded, 4500); };
+function showAdded(key, box, full) { // sits inside an open window when there is one, so it is never hidden behind it
+  const c = cart(), l = c.list.find(x => x.key === key); (box || document.body).append(addedBox); hideAdded();
+  addedBox.innerHTML = `<img alt="" src="${l.p.photo}" style="object-position:${l.p.focus}"><div><p>${full ? 'You have the most we allow' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 10 18 19.5 7"/></svg>Added to cart'}</p><strong>${l.p.name}</strong><span>${l.pack.label}, ${l.qty} in your cart</span></div><div class="go"><button type="button" class="stay">Keep shopping</button><button type="button" class="btn tocart">View cart</button></div>`;
+  void addedBox.offsetWidth; addedBox.classList.add('on'); waitAdded();
+}
+addedBox.addEventListener('click', e => { const view = e.target.closest(".tocart"); if (!view && !e.target.closest('.stay')) return; hideAdded(); if (view) { const d = addedBox.closest('dialog'); if (d) d.close(); cartBtn.click(); } });
+for (const t of ['pointerenter', 'focusin']) addedBox.addEventListener(t, () => clearTimeout(addedT)); // stays while someone is using it
+for (const t of ['pointerleave', 'focusout']) addedBox.addEventListener(t, waitAdded);
+function drawCart() {
+  const c = cart(); $('b', cartBtn).textContent = c.count; cartBtn.setAttribute('aria-label', `Cart, ${c.count} ${c.count === 1 ? 'item' : 'items'}`);
+  $('.lines', drawer).innerHTML = c.list.length ? c.list.map(l => `<li><img alt="" src="${l.p.photo}" style="object-position:${l.p.focus}"><strong>${l.p.name}<small>${l.pack.label}</small></strong><b>${money(l.sum)}</b>
+    <div class="qty"><button type="button" data-q="${l.key}" data-by="-1" aria-label="Remove one ${l.p.name}, ${l.pack.label}">−</button><b>${l.qty}</b><button type="button" data-q="${l.key}" data-by="1" aria-label="Add one ${l.p.name}, ${l.pack.label}">+</button></div></li>`).join('')
+    : `<li class="empty" style="display:block">Nothing in here yet.<br><button type="button" class="btn" data-shop>Shop sweets</button></li>`;
+  $('.dfoot').innerHTML = c.list.length ? `<div class="tot"><span>Total</span><span>${money(c.total)}</span></div><a class="btn" data-wa="cart" target="_blank" rel="noopener">Order on WhatsApp</a><button type="button" class="plain" data-checkout>Check out online</button><p class="note" role="status"></p>` : '';
+  linkWa();
+}
+
+/* ---------- WhatsApp ---------- */
+function linkWa() {
+  const c = cart(), order = `Hi Swagath Sweets, I’d like to order:\n${c.list.map(l => `${l.qty} × ${l.p.name}, ${l.pack.label}: ${money(l.sum)}`).join('\n')}\nTotal: ${money(c.total)}`;
+  $$('[data-wa]').forEach(a => a.href = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(a.dataset.wa === 'cart' ? order : 'Hi Swagath Sweets, I have a question.')}`);
+}
+
+/* ---------- Favourites and search ---------- */
+const rowOf = p => { const k = packsOf(p)[0]; return `<li><img alt="" src="${p.photo}" style="object-position:${p.focus}"><strong><button type="button" class="see" data-see="${p.id}">${p.name}</button><small>${money(priceOf(p, k))} for ${k.label}</small></strong>${heart(p)}<button class="btn add" type="button" data-add="${p.id}:${k.id}">Add to cart</button></li>`; };
+function drawFavs() {
+  const n = favs().length, b = $('b', favBtn); b.textContent = n; b.hidden = !n; favBtn.setAttribute('aria-label', `Favourites, ${n} ${n === 1 ? 'sweet' : 'sweets'}`);
+  $$('[data-fav]').forEach(h => h.setAttribute('aria-pressed', isFav(h.dataset.fav)));
+  const list = favs().map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
+  $('.lines', favBox).innerHTML = list.map(rowOf).join('') || `<li class="empty" style="display:block">No favourites yet. Tap the heart on a sweet to keep it here.<br><button type="button" class="btn" data-shop>Shop sweets</button></li>`;
+}
+function drawFound() {
+  const q = field.value.trim(), list = search(q);
+  $('.found').textContent = !q ? 'All our sweets' : list.length ? `${list.length} ${list.length === 1 ? 'sweet' : 'sweets'} found` : `Nothing matches “${q}”. Try ladoo, burfi or kaju.`;
+  $('.lines', findBox).innerHTML = list.map(rowOf).join(''); $('.lines', findBox).scrollTop = 0;
+}
+function see(id) { // go straight to a sweet in the shop and point it out
+  const card = $(`.card[data-id="${id}"]`); let y = 0; for (let e = card; e; e = e.offsetParent) y += e.offsetTop;
+  $$('dialog[open]').forEach(d => d.close()); scrollTo({ top: y - 100, behavior: 'instant' }); below.jump();
+  $('[data-card]', card).focus({ preventScroll: true }); card.classList.add('spot'); setTimeout(() => card.classList.remove('spot'), 1800);
+}
+onFavs(drawFavs); drawFavs();
+favBtn.addEventListener('click', () => favBox.showModal());
+$('.findbtn').addEventListener('click', () => { field.value = ''; drawFound(); findBox.showModal(); field.focus(); });
+field.addEventListener('input', drawFound);
+$('form', findBox).addEventListener('submit', e => { e.preventDefault(); const p = field.value.trim() && search(field.value)[0]; if (p) see(p.id); });
+
+document.addEventListener('click', e => {
+  const t = e.target, box = t.closest('dialog'), fav = t.closest('[data-fav]'), look = t.closest('[data-see]'), add = t.closest('[data-add]'), card = t.closest('[data-card]'), q = t.closest('[data-q]');
+  const key = add ? add.dataset.add : card ? `${card.dataset.card}:${$('input:checked', card.closest('.card')).value}` : null;
+  if (key) { const had = cart().count; change(key, 1); showAdded(key, box, cart().count === had); cartBtn.classList.remove('hop'); void cartBtn.offsetWidth; cartBtn.classList.add('hop'); }
+  if (key && box) { const b = add || card; b.textContent = 'Added'; clearTimeout(b.wait); b.wait = setTimeout(() => b.textContent = 'Add to cart', 1200); }
+  if (fav) { const id = fav.dataset.fav; toggleFav(id); if (!box) say(`${PRODUCTS.find(p => p.id === id).name} ${isFav(id) ? 'added to' : 'removed from'} favourites`); else if (!fav.isConnected) ($('.heart', box) || $('.close', box)).focus(); }
+  if (look) see(look.dataset.see);
+  if (q) { const { q: k, by } = q.dataset; change(k, +by); ($(`[data-q="${k}"][data-by="${by}"]`) || $('.close', drawer)).focus(); }
+  if (t.closest('[data-shop]')) { box.close(); $('#shop').scrollIntoView(); }
+  if (t.closest('[data-checkout]')) $('.note').textContent = 'This is a sample store, so checkout isn’t connected yet. No order has been placed.';
+  if (box && (t.closest('.close') || t === box)) box.close();
+});
+cartBtn.addEventListener('click', () => { hideAdded(); drawCart(); drawer.showModal(); });
+onCart(drawCart); drawCart();
+
+const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Swagath Sweets, Lashkar Bazaar, Hanamkonda, Telangana 506001');
+$('.visit dl').innerHTML = [
+  ['Address', `${SHOP.address.join('<br>')}<br><a href="${maps}" target="_blank" rel="noopener">Get directions</a>`],
+  ['Open', SHOP.hours],
+  ['Phone', `<a href="tel:${SHOP.dial}">${SHOP.phone}</a>`],
+].filter(f => f[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+
+/* ---------- Layout ---------- */
+const sizes = []; let eased = false, slow = 0; // eased: this device was struggling, so draw the stage at its plain resolution
+function fit() {
+  const W = innerWidth, H = pin.clientHeight, tall = W / H < .85;
+  words.forEach((w, i) => { w.style.fontSize = '100px'; sizes[i] = Math.min(W * .82 / w.offsetWidth, H * (tall ? .21 : .38) / 100) * 100; w.style.fontSize = sizes[i] + 'px'; });
+  const mark = $('.mark'); mark.style.fontSize = '100px'; mark.style.fontSize = W * .965 / $('.word').offsetWidth * 100 + 'px';
+  if (stage) { renderer.setPixelRatio(eased ? Math.max(1, Math.min(devicePixelRatio, 1.5)) : clamp(devicePixelRatio, 1.5, lite ? 1.75 : 2)); renderer.setSize(W, H, false); stage.size(W, H); }
+}
+const css = c => `rgb(${c.map(v => Math.round(v * 255)).join()})`;
+const dwell = u => { const i = Math.floor(u), f = clamp((u - i - .2) / .6); return i + f * f * f * (f * (f * 6 - 15) + 10); };
+const sections = $$('main > section:not(.stage), footer').map(el => { const c = getComputedStyle(el); return { el, bg: c.backgroundColor, ink: c.color }; });
+const nav = $('.nav');
+
+const below = motion(calm);
+let renderer, stage, u = 0, lastCur = -1, intro = calm ? 0 : 1, t0 = performance.now(), time = 0, lastNav = '';
+const WHITE = hex('#FFFFFF'), WARM = hex('#FFC873'), MAROON = hex('#5A0F1E'); let tail = 0;
+const tailNow = () => { const past = scrollY - stageEl.offsetTop - scrollable(), m = meltLength(); return past <= 0 ? 0 : past < m ? past / m : 1 + clamp((past - m) / innerHeight); }; // 0-1: the colour melts, 1-2: the sweet leaves as the shop arrives
+const target = () => clamp((scrollY - stageEl.offsetTop) / scrollable(), 0, 1) * UNITS;
+
+function paint(s) {
+  const i = Math.min(Math.floor(s), LAST), j = Math.min(i + 1, LAST), k = s - i, kc = step(.15, .85, k);
+  const melt = step(.05, .95, tail), leave = calm ? 0 : clamp(tail - 1);
+  const bg = css(mix3(mix3(mix3(beats[i]._bg, beats[j]._bg, kc), WARM, step(.02, .6, tail)), WHITE, step(.42, .98, tail))), ink = css(melt > .45 ? beats[0]._ink : k < .5 ? beats[i]._ink : beats[j]._ink);
+  pin.style.backgroundColor = bg; pin.style.setProperty('--glow', mix(beats[i]._glow, beats[j]._glow, kc) * (1 - melt)); pin.style.setProperty('--mist', step(0, .3, leave)); pin.style.color = ink;
+  const W = innerWidth, H = pin.clientHeight, tall = W / H < .85, n = shown.length;
+  view.style.transform = leave ? `translateY(${leave * H * .38}px)` : ''; view.style.opacity = 1 - step(.3, .85, leave);
+  wordsEl.style.transform = leave ? `translateY(${leave * H * .16}px)` : ''; wordsEl.style.opacity = 1 - step(.25, .75, leave);
+  copyEl.style.opacity = picker.style.opacity = 1 - step(0, .28, leave); words[LAST].style.color = css(mix3(hex(beats[LAST].pop), MAROON, melt));
+  words.forEach((w, b) => {
+    const d = b - s, on = Math.abs(d) < .98; w.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
+    const side = b >= 1 && b <= n, y = H * (tall ? .27 : .25), up = !side || (b === 1 && d > 0);
+    const x = side && !(b === 1 && d > 0) ? d * W * 1.05 : 0, yy = up ? d * H * .75 : 0;
+    const rise = b === 0 && intro > 0 ? intro ** 3 * H * .5 : 0;
+    w.style.transform = `translate(-50%,-50%) translate(${x}px,${y + yy + rise}px)`;
+    w.style.opacity = 1 - step(.35, .8, Math.abs(d));
+  });
+  const cur = Math.round(s);
+  copies.forEach((c, b) => { const o = 1 - step(.12, .42, Math.abs(b - s)); c.style.opacity = o; c.style.transform = `translateY(${(b - s) * 40}px)`; });
+  if (cur !== lastCur) {
+    copies.forEach((c, b) => c.inert = b !== cur); lastCur = cur;
+    const on = cur >= 1 && cur <= n; picker.style.visibility = on ? 'visible' : 'hidden';
+    picks.forEach((p, b) => p.setAttribute('aria-current', b + 1 === cur));
+    if (on && picker.scrollWidth > picker.clientWidth) picker.scrollTo({ left: picks[cur - 1].offsetLeft - picker.clientWidth / 2 + 50, behavior: 'smooth' });
+  }
+  return { bg, ink };
+}
+function frame(now) {
+  requestAnimationFrame(frame); tick(now);
+}
+function tick(now) {
+  const gap = now - t0, dt = Math.min(.05, gap / 1000); t0 = now; time += calm ? 0 : dt; below.update(dt);
+  const vis = stageEl.getBoundingClientRect().bottom > 0; let n;
+  if (vis) {
+    const t = target(); u += (t - u) * (calm ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(t - u) < .0005) u = t;
+    if (intro > 0) intro = Math.max(0, intro - dt / 1.9);
+    const tt = tailNow(); tail += (tt - tail) * (calm ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(tt - tail) < .0005) tail = tt;
+    const s = Math.min(dwell(u), LAST), c = paint(s);
+    if (stage) { stage.tail = clamp(tail); stage.update(s, dt, intro * intro * (3 - 2 * intro)); stage.render(); if (!eased && gap < 400) { slow = clamp(slow + (gap > 30 ? 1 : -1), 0, 60); if (slow === 60) { eased = true; fit(); } } }
+    n = { ink: c.ink, bg: 'transparent', cb: c.bg };
+  }
+  for (const x of sections) { const r = x.el.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) n = { ink: x.ink, bg: x.bg, cb: x.bg }; }
+  const k = n && n.ink + n.bg + n.cb; if (n && k !== lastNav) { lastNav = k; nav.style.setProperty('--nc', n.ink); nav.classList.toggle('lit', n.ink.match(/\d+/g).slice(0, 3).reduce((a, b) => a + +b, 0) > 380); nav.style.setProperty('--nb', n.bg); nav.style.setProperty('--cb', n.cb); }
+}
+
+/* ---------- Start ---------- */
+await Promise.race([document.fonts.load('100px Abril Fatface'), new Promise(r => setTimeout(r, 2500))]);
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.08;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage = new Stage(renderer, shown, lite);
+} catch (err) { console.error('3D is unavailable, showing the page without it', err); stage = null; }
+fit(); addEventListener('resize', fit); document.fonts.addEventListener('loadingdone', fit);
+let px = null;
+view.addEventListener('pointerdown', e => { px = e.clientX; });
+addEventListener('pointermove', e => {
+  if (!stage) return; if (e.pointerType === 'mouse') { stage.mx = e.clientX / innerWidth * 2 - 1; stage.my = e.clientY / innerHeight * 2 - 1; }
+  if (px !== null) { const d = e.clientX - px; px = e.clientX; stage.spin += d * .009; stage.vel = d * .25; }
+});
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => px = null));
+u = target(); t0 = performance.now(); requestAnimationFrame(frame);
+if (DEV) window.turn = (b, a) => { seek(b); stage.items.forEach(i => i.a = a); seek(b); };
+if (DEV) window.go = y => { scrollTo({ top: y, behavior: 'instant' }); below.jump(); };
+if (DEV) window.after = q => { seek(LAST); const m = meltLength(), y = stageEl.offsetTop + scrollable() + (q < 1 ? q * m : m + (q - 1) * innerHeight); scrollTo({ top: y, behavior: 'instant' }); u = UNITS; tail = q; below.jump(); t0 = performance.now(); tick(t0); };
+if (DEV) window.seek = (b, t = 3) => { intro = 0; time = t; scrollTo({ top: stageEl.offsetTop + b / UNITS * scrollable(), behavior: 'instant' }); u = b; t0 = performance.now(); for (let i = 0; i < 3; i++) tick(t0); };

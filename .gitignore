@@ -1,0 +1,8 @@
+node_modules/
+.claude/
+# Copies and scratch files; the originals are in source/ and site/
+/swagath-sweets.html
+/swagath-logo.png
+/swagath-logo-light.png
+/font-options.png
+/site/fonts/

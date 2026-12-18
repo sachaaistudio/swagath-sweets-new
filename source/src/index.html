@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swagath Sweets</title>
+<meta name="claude:search" content="Sample online shop for Swagath Sweets, an Indian sweet shop in Hanamkonda, Telangana. A scroll-driven 3D stage shows ladoo, gulab jamun, kaju katli and Mysore pak turning as you scroll. Visitors search the sweets, save favourites, pick pack sizes, fill a cart and send the order on WhatsApp. Prices are placeholders.">
+<meta name="description" content="Indian sweets from Swagath Sweets: ladoo, kaju katli, gulab jamun, Mysore pak, burfi and more.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Poppins:wght@500;600&display=swap">
+<!--CSS-->
+</head>
+<body>
+<a class="skip" href="#shop">Skip to the shop</a>
+<header class="nav">
+  <a class="logo" href="#top"><img data-logo alt="Swagath Sweets &amp; Namkeen" width="480" height="217"><img data-logo="light" alt="" width="480" height="217"></a>
+  <nav aria-label="Main">
+    <a href="#sweets">Sweets</a><a href="#shop">Shop</a><a href="#visit">Visit</a>
+  </nav>
+  <button class="findbtn" type="button" aria-haspopup="dialog" aria-label="Search sweets"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 4a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6M15.8 15.8 20.5 20.5"/></svg><span>Search sweets</span></button>
+  <button class="favbtn" type="button" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2C5.6 15.6 3 12.6 3 9.1 3 6.4 5.1 4.4 7.6 4.4c1.8 0 3.4 1 4.4 2.7 1-1.7 2.6-2.7 4.4-2.7 2.5 0 4.6 2 4.6 4.7 0 3.5-2.6 6.5-9 11.1Z"/></svg><b hidden>0</b></button>
+  <button class="cartbtn" type="button" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.5h13.6l1 11.5H4.2ZM8.6 11V7.4a3.4 3.4 0 0 1 6.8 0V11"/></svg><span>Cart</span> <b>0</b></button>
+</header>
+
+<main>
+<section class="stage" id="top" aria-label="Our sweets">
+  <div class="pin">
+    <div class="words" aria-hidden="true"></div>
+    <div class="view"><canvas aria-hidden="true"></canvas></div>
+    <div class="copy"></div>
+    <div class="picker" role="group" aria-label="Jump to a sweet"></div>
+  </div>
+</section>
+
+<section class="shop" id="shop">
+  <div class="shophead"><h2>Fill a box</h2><p>Pick a pack size, add what you like. Sample prices for now.</p></div>
+  <div class="grid"></div>
+</section>
+
+<section class="best" id="bestsellers">
+  <h2>Bestsellers</h2>
+  <ul></ul>
+</section>
+
+<section class="visit" id="visit"><div class="room">
+  <h2>Come in, have one</h2>
+  <dl></dl>
+  <div class="mark" aria-hidden="true"><div class="word">Swagath</div></div>
+  <p class="tag" lang="hi-Latn">Meethe pal... meethi yaadein...</p>
+</div></section>
+</main>
+
+<footer><img class="flogo" data-logo alt="Swagath Sweets &amp; Namkeen" width="480" height="217"><p>Sample site. Prices are placeholders.</p><a href="#top">Back to the top</a></footer>
+
+<dialog class="drawer" aria-labelledby="carttitle">
+  <div class="dhead"><h2 id="carttitle">Your cart</h2><button type="button" class="close">Close</button></div>
+  <ul class="lines"></ul>
+  <div class="dfoot"></div>
+</dialog>
+<dialog class="drawer favs" aria-labelledby="favtitle">
+  <div class="dhead"><h2 id="favtitle">Favourites</h2><button type="button" class="close">Close</button></div>
+  <ul class="lines"></ul>
+</dialog>
+
+<dialog class="find" aria-label="Search sweets">
+  <form role="search"><label><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 4a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6M15.8 15.8 20.5 20.5"/></svg><input id="q" type="search" placeholder="Search ladoo, burfi, kaju…" aria-label="Search sweets" autocomplete="off" enterkeyhint="search"></label><button type="button" class="close">Close</button></form>
+  <p class="found" role="status"></p>
+  <ul class="lines"></ul>
+</dialog>
+
+<a class="chat" data-wa target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"><svg class="wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></a>
+<p class="toast" role="status"></p>
+<div class="added" role="status"></div>
+<!--JS-->
+</body>
+</html>
