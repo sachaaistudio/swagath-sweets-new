@@ -53,15 +53,26 @@ const cardOf = p => `<article class="card" data-id="${p.id}">
   <div class="row"><h3>${p.name}</h3>${p.ask ? '' : `<b>${money(p.price)}</b>`}</div><p>${p.line}</p>
   <div class="act">${p.ask ? ask(p) : `<fieldset class="packs" aria-label="Pack size for ${p.name}">${packsOf(p).map((k, i) => `<label><input type="radio" name="pack-${p.id}" value="${k.id}" ${i ? '' : 'checked'}><span>${k.label}</span></label>`).join('')}</fieldset>
   <button class="btn add" type="button" data-card="${p.id}" aria-label="Add ${p.name} to cart">Add to cart</button>`}</div></article>`;
-groups.innerHTML = GROUPS.map(g => `<button type="button" data-group="${g.id}">${g.name}</button>`).join('');
+groups.innerHTML = GROUPS.map(g => `<button type="button" class="tile" data-group="${g.id}"><img alt="" decoding="async" src="${g.photo}" style="object-position:${g.focus}"><span>${g.name}</span></button>`).join('');
 function drawShop(id, all) {
   group = id; full = all; const g = GROUPS.find(x => x.id === id), list = PRODUCTS.filter(p => groupOf(p) === id), wide = id !== 'sweets', cut = wide && !all && list.length > PEEK + 3;
   grid.classList.toggle('wide', wide); grid.classList.toggle('pair', list.length === 4); grid.innerHTML = (cut ? list.slice(0, PEEK) : list).map(cardOf).join('');
-  $('.shophead p').textContent = g.note; more.hidden = !cut; more.textContent = `Show all ${list.length} ${g.name.toLowerCase()}`;
-  $$('button', groups).forEach(b => b.setAttribute('aria-pressed', b.dataset.group === id));
+  $('.ghead h3').textContent = g.name; $('.ghead p').textContent = g.note; more.hidden = !cut; more.textContent = 'See more';
+  $$('button', groups).forEach(b => b.setAttribute('aria-pressed', b.dataset.group === id)); marks();
+}
+// A small number on each Add to cart button: how many of that product are in the cart, all pack sizes together
+function marks() {
+  const n = {}; for (const l of cart().list) n[l.p.id] = (n[l.p.id] || 0) + l.qty;
+  $$('[data-add],[data-card]').forEach(b => {
+    let i = $('.n', b); if (!i) { i = document.createElement('span'); i.className = 'n'; i.setAttribute('aria-hidden', 'true'); b.append(i); }
+    i.textContent = n[(b.dataset.add || b.dataset.card).split(':')[0]] || ''; // hidden by the stylesheet while empty
+  });
+}
+function plusOne(b) { // floats up from the button on each click
+  const i = document.createElement('span'); i.className = 'plus'; i.setAttribute('aria-hidden', 'true'); i.textContent = '+1'; b.append(i); setTimeout(() => i.remove(), 900);
 }
 drawShop('sweets', false);
-groups.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; drawShop(b.dataset.group, false); below.refresh(); if (groups.scrollWidth > groups.clientWidth) groups.scrollTo({ left: b.offsetLeft - groups.clientWidth / 2 + b.offsetWidth / 2, behavior: calm ? 'auto' : 'smooth' }); });
+groups.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; drawShop(b.dataset.group, false); below.refresh(); let y = 0; for (let e = $('.ghead'); e; e = e.offsetParent) y += e.offsetTop; scrollTo({ top: y - 100, behavior: calm ? 'auto' : 'smooth' }); }); // straight down to that section
 more.addEventListener('click', () => { drawShop(group, true); below.refresh(); $('.heart', grid.children[PEEK]).focus({ preventScroll: true }); });
 const CUT = { laddu, jamun, katli, mysore }; // these stand free of a background; any other sweet shows its photo in a round frame
 $('.best ul').innerHTML = BEST.map(id => PRODUCTS.find(p => p.id === id)).map(p => { const k = packsOf(p)[0], cut = CUT[p.model]; return `<li><div class="dish"><img ${cut ? '' : 'class="round" '}decoding="async" alt="" src="${cut || p.photo}"></div>
@@ -91,7 +102,7 @@ function drawCart() {
     <div class="qty"><button type="button" data-q="${l.key}" data-by="-1" aria-label="Remove one ${l.p.name}, ${l.pack.label}">−</button><b>${l.qty}</b><button type="button" data-q="${l.key}" data-by="1" aria-label="Add one ${l.p.name}, ${l.pack.label}">+</button></div></li>`).join('')
     : `<li class="empty" style="display:block">Nothing in here yet.<br><button type="button" class="btn" data-shop>Shop sweets</button></li>`;
   $('.dfoot').innerHTML = c.list.length ? `<div class="tot"><span>Total</span><span>${money(c.total)}</span></div><a class="btn" data-wa="cart" target="_blank" rel="noopener">Order on WhatsApp</a><button type="button" class="plain" data-checkout>Check out online</button><p class="note" role="status"></p>` : '';
-  linkWa();
+  linkWa(); marks();
 }
 
 /* ---------- WhatsApp ---------- */
@@ -106,12 +117,12 @@ function drawFavs() {
   const n = favs().length, b = $('b', favBtn); b.textContent = n; b.hidden = !n; favBtn.setAttribute('aria-label', `Favourites, ${n} ${n === 1 ? 'sweet' : 'sweets'}`);
   $$('[data-fav]').forEach(h => h.setAttribute('aria-pressed', isFav(h.dataset.fav)));
   const list = favs().map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
-  $('.lines', favBox).innerHTML = list.map(rowOf).join('') || `<li class="empty" style="display:block">No favourites yet. Tap the heart on a sweet to keep it here.<br><button type="button" class="btn" data-shop>Shop sweets</button></li>`;
+  $('.lines', favBox).innerHTML = list.map(rowOf).join('') || `<li class="empty" style="display:block">No favourites yet. Tap the heart on a sweet to keep it here.<br><button type="button" class="btn" data-shop>Shop sweets</button></li>`; marks();
 }
 function drawFound() {
   const q = field.value.trim(), list = search(q);
   $('.found').textContent = !q ? 'All our sweets and gift boxes' : list.length ? `${list.length} ${list.length === 1 ? 'result' : 'results'}` : `Nothing matches “${q}”. Try ladoo, burfi or kaju.`;
-  $('.lines', findBox).innerHTML = list.map(rowOf).join(''); $('.lines', findBox).scrollTop = 0;
+  $('.lines', findBox).innerHTML = list.map(rowOf).join(''); $('.lines', findBox).scrollTop = 0; marks();
 }
 function see(id) { // go straight to a sweet in the shop and point it out
   const g = groupOf(PRODUCTS.find(p => p.id === id)); if (g !== group || !$(`.card[data-id="${id}"]`)) { drawShop(g, true); below.refresh(); }
@@ -128,8 +139,7 @@ $('form', findBox).addEventListener('submit', e => { e.preventDefault(); const p
 document.addEventListener('click', e => {
   const t = e.target, box = t.closest('dialog'), fav = t.closest('[data-fav]'), look = t.closest('[data-see]'), add = t.closest('[data-add]'), card = t.closest('[data-card]'), q = t.closest('[data-q]');
   const key = add ? add.dataset.add : card ? `${card.dataset.card}:${$('input:checked', card.closest('.card')).value}` : null;
-  if (key) { const had = cart().count; change(key, 1); showAdded(key, box, cart().count === had); cartBtn.classList.remove('hop'); void cartBtn.offsetWidth; cartBtn.classList.add('hop'); }
-  if (key && box) { const b = add || card; b.textContent = 'Added'; clearTimeout(b.wait); b.wait = setTimeout(() => b.textContent = 'Add to cart', 1200); }
+  if (key) { const had = cart().count; change(key, 1); const most = cart().count === had; showAdded(key, box, most); if (!most) plusOne(add || card); cartBtn.classList.remove('hop'); void cartBtn.offsetWidth; cartBtn.classList.add('hop'); }
   if (fav) { const id = fav.dataset.fav; toggleFav(id); if (!box) say(`${PRODUCTS.find(p => p.id === id).name} ${isFav(id) ? 'added to' : 'removed from'} favourites`); else if (!fav.isConnected) ($('.heart', box) || $('.close', box)).focus(); }
   if (look) see(look.dataset.see);
   if (q) { const { q: k, by } = q.dataset; change(k, +by); ($(`[data-q="${k}"][data-by="${by}"]`) || $('.close', drawer)).focus(); }

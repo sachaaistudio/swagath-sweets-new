@@ -51,13 +51,13 @@ export const PRODUCTS = [
   { id: 'rasmalai', name: 'Rasmalai', also: 'paneer kesar', price: 180, per: 'cup', photo: rasmalai, focus: '50% 92%', line: 'Soft chenna discs in chilled saffron milk, sealed in a cup.' },
   ...GIFTS, ...HAMPERS,
 ];
-// The groups in the shop, in order. Products without a `cat` are sweets. `note` shows beside the heading.
+// The groups in the shop, in order. Products without a `cat` are sweets. `note` shows under the group's heading, `photo` and `focus` are its picture tile.
 export const GROUPS = [
-  { id: 'sweets', name: 'Sweets', note: 'Kaju katli, assorted and dry fruit sweets are at 2026 catalogue prices. The rest are sample prices for now.' },
-  { id: 'boxes', name: 'Sweet boxes', note: 'Ready to gift. 2026 catalogue prices, box included.' },
-  { id: 'premium', name: 'Premium boxes', note: 'Sweets and namkeen in our finest boxes. 2026 catalogue prices, box included.' },
-  { id: 'dryfruit', name: 'Dry fruit boxes', note: '2026 catalogue prices, box or tray included.' },
-  { id: 'hampers', name: 'Gift hampers', note: 'Message us for sizes and prices.' },
+  { id: 'sweets', name: 'Sweets', photo: jamun, focus: '50% 88%', note: 'Kaju katli, assorted and dry fruit sweets are at 2026 catalogue prices. The rest are sample prices for now.' },
+  { id: 'boxes', name: 'Sweet boxes', photo: 'img/s-14.webp', focus: '46% 50%', note: 'Ready to gift. 2026 catalogue prices, box included.' },
+  { id: 'premium', name: 'Premium boxes', photo: 'img/mdf-11.webp', focus: '56% 50%', note: 'Sweets and namkeen in our finest boxes. 2026 catalogue prices, box included.' },
+  { id: 'dryfruit', name: 'Dry fruit boxes', photo: 'img/df-35.webp', focus: '50% 50%', note: '2026 catalogue prices, box or tray included.' },
+  { id: 'hampers', name: 'Gift hampers', photo: 'img/hamper-4.webp', focus: '50% 60%', note: 'Message us for sizes and prices.' },
 ];
 export const groupOf = p => p.cat || 'sweets';
 // The four in the Bestsellers section, in order. Confirmed by the shop; change the ids here if that changes.
