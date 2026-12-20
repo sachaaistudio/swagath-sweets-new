@@ -18,6 +18,11 @@ const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [..
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lite = matchMedia('(max-width: 820px)').matches || (navigator.hardwareConcurrency || 8) <= 4;
 const shown = PRODUCTS.filter(p => p.stage && p.model).sort((a, b) => (a.order || 0) - (b.order || 0));
+const sets = GROUPS.filter(g => g.model).map(g => { // gift groups stand on the stage after the sweets; a click opens the group in the shop
+  const all = PRODUCTS.filter(p => groupOf(p) === g.id), low = Math.min(...all.map(p => p.price || Infinity));
+  return { ...g, set: g.id, bg: '#5A0F1E', ink: '#FFEFC9', pop: '#FFC72C', html: `<h3>${g.name}</h3><p>${g.line}</p><div class="buy"><span>${low < Infinity ? `From ${money(low)}<small>${all.length} to choose from</small>` : `Made to order<small>${all.length} styles</small>`}</span><button class="btn add" type="button" data-open="${g.id}">See ${g.id === 'hampers' ? 'hampers' : `all ${all.length}`}</button></div>` };
+});
+const acts = [...shown, ...sets]; // everything that takes a turn on the stage
 const HEART = $('.favbtn .ic').outerHTML;
 const heart = p => `<button class="heart" type="button" data-fav="${p.id}" aria-pressed="${isFav(p.id)}" aria-label="Favourite ${p.name}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2C5.6 15.6 3 12.6 3 9.1 3 6.4 5.1 4.4 7.6 4.4c1.8 0 3.4 1 4.4 2.7 1-1.7 2.6-2.7 4.4-2.7 2.5 0 4.6 2 4.6 4.7 0 3.5-2.6 6.5-9 11.1Z"/></svg></button>`;
 const buy = p => `<div class="buy"><span>${money(p.price)}<small>for 250 g</small></span>${heart(p)}<button class="btn ${p.bg === '#FFC72C' ? '' : 'add'}" type="button" data-add="${p.id}:250">Add to cart</button></div>`;
@@ -25,20 +30,22 @@ const buy = p => `<div class="buy"><span>${money(p.price)}<small>for 250 g</smal
 /* ---------- Beats of the 3D scroll ---------- */
 const beats = [
   { word: 'Swagath', bg: '#FFEFC9', ink: '#2B1A14', pop: '#5A0F1E', html: `<h1>Swagath Sweets</h1><p>Swagath means welcome. We say it with ghee, sugar and a warm plate.</p><a class="btn" href="#shop">Shop sweets</a>` },
-  ...shown.map(p => ({ ...p, html: `<h3>${p.name}</h3><p>${p.line}</p>${buy(p)}` })),
+  ...shown.map(p => ({ ...p, html: `<h3>${p.name}</h3><p>${p.line}</p>${buy(p)}` })), ...sets,
 ].map(b => ({ ...b, _bg: hex(b.bg), _ink: hex(b.ink), _glow: { '#5A0F1E': 1 }[b.bg] || 0 }));
 const LAST = beats.length - 1, UNITS = LAST + .35;
 
 const stageEl = $('.stage'), pin = $('.pin'), view = $('.view'), canvas = $('canvas'), wordsEl = $('.words'), copyEl = $('.copy'), picker = $('.picker');
+const STEP = 80; // scroll (vh) from one item to the next
 const MELT = 85; // extra scroll (vh) after the last sweet, while the dark stage turns into the white shop
-stageEl.style.height = UNITS * 92 + MELT + 100 + 'vh';
+stageEl.style.height = UNITS * STEP + MELT + 100 + 'vh';
+const geo = { top: 0, h: 1, view: 1 }; // measured in fit(), so scrolling never has to ask the page for its layout. `view` ignores a phone's address bar coming and going
 wordsEl.innerHTML = beats.map(b => `<span style="color:${b.pop}">${b.word}</span>`).join('');
 copyEl.innerHTML = beats.map(b => `<div>${b.html}</div>`).join('');
-picker.innerHTML = shown.map((p, i) => `<button type="button" data-beat="${i + 1}">${p.word}</button>`).join('');
+picker.innerHTML = acts.map((p, i) => `<button type="button" data-beat="${i + 1}">${p.word}</button>`).join('');
 const words = $$('span', wordsEl), copies = [...copyEl.children], picks = $$('button', picker);
 
-const meltLength = () => stageEl.offsetHeight * MELT / (UNITS * 92 + MELT + 100), scrollable = () => stageEl.offsetHeight - innerHeight - meltLength();
-const goBeat = i => scrollTo({ top: stageEl.offsetTop + i / UNITS * scrollable(), behavior: calm ? 'auto' : 'smooth' });
+const meltLength = () => geo.h * MELT / (UNITS * STEP + MELT + 100), scrollable = () => geo.h - geo.view - meltLength();
+const goBeat = i => scrollTo({ top: geo.top + i / UNITS * scrollable(), behavior: calm ? 'auto' : 'smooth' });
 picker.addEventListener('click', e => { const b = e.target.closest('button'); if (b) goBeat(+b.dataset.beat); });
 $$('a[href="#sweets"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goBeat(1); }));
 
@@ -72,7 +79,9 @@ function plusOne(b) { // floats up from the button on each click
   const i = document.createElement('span'); i.className = 'plus'; i.setAttribute('aria-hidden', 'true'); i.textContent = '+1'; b.append(i); setTimeout(() => i.remove(), 900);
 }
 drawShop('sweets', false);
-groups.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; drawShop(b.dataset.group, false); below.refresh(); let y = 0; for (let e = $('.ghead'); e; e = e.offsetParent) y += e.offsetTop; scrollTo({ top: y - 100, behavior: calm ? 'auto' : 'smooth' }); }); // straight down to that section
+function openGroup(id) { drawShop(id, false); below.refresh(); let y = 0; for (let e = $('.ghead'); e; e = e.offsetParent) y += e.offsetTop; scrollTo({ top: y - 100, behavior: calm ? 'auto' : 'smooth' }); } // straight down to that section
+groups.addEventListener('click', e => { const b = e.target.closest('button'); if (b) openGroup(b.dataset.group); });
+copyEl.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openGroup(b.dataset.open); });
 more.addEventListener('click', () => { drawShop(group, true); below.refresh(); $('.heart', grid.children[PEEK]).focus({ preventScroll: true }); });
 const CUT = { laddu, jamun, katli, mysore }; // these stand free of a background; any other sweet shows its photo in a round frame
 $('.best ul').innerHTML = BEST.map(id => PRODUCTS.find(p => p.id === id)).map(p => { const k = packsOf(p)[0], cut = CUT[p.model]; return `<li><div class="dish"><img ${cut ? '' : 'class="round" '}decoding="async" alt="" src="${cut || p.photo}"></div>
@@ -161,29 +170,33 @@ $('.visit dl').innerHTML = [
 
 /* ---------- Layout ---------- */
 const sizes = []; let eased = false, slow = 0; // eased: this device was struggling, so draw the stage at its plain resolution
-function fit() {
-  const W = innerWidth, H = pin.clientHeight, tall = W / H < .85;
-  words.forEach((w, i) => { w.style.fontSize = '100px'; sizes[i] = Math.min(W * .82 / w.offsetWidth, H * (tall ? .21 : .38) / 100) * 100; w.style.fontSize = sizes[i] + 'px'; });
+function fit(force) {
+  const W = innerWidth, H = pin.clientHeight, tall = W / H < .85, h = stageEl.offsetHeight;
+  if (force !== true && W === geo.w && H === geo.view && h === geo.h) return; // a phone's address bar sends resize events while scrolling: nothing here changed size
+  Object.assign(geo, { w: W, view: H, h, top: stageEl.offsetTop });
+  words.forEach((w, i) => { w.style.fontSize = '100px'; sizes[i] = Math.min(W * .82 / w.offsetWidth, H * (tall ? .21 : .315) / 100) * 100; w.style.fontSize = sizes[i] + 'px'; });
   const mark = $('.mark'); mark.style.fontSize = '100px'; mark.style.fontSize = W * .965 / $('.word').offsetWidth * 100 + 'px';
   if (stage) { renderer.setPixelRatio(eased ? Math.max(1, Math.min(devicePixelRatio, 1.5)) : clamp(devicePixelRatio, 1.5, lite ? 1.75 : 2)); renderer.setSize(W, H, false); stage.size(W, H); }
 }
 const css = c => `rgb(${c.map(v => Math.round(v * 255)).join()})`;
-const dwell = u => { const i = Math.floor(u), f = clamp((u - i - .2) / .6); return i + f * f * f * (f * (f * 6 - 15) + 10); };
+const dwell = u => u - .6 * Math.sin(u * Math.PI * 2) / (Math.PI * 2); // slows down around each item but never stops, so every bit of scroll moves something
+const follow = (o, to, w, dt) => { const x = o.x - to, k = (o.v + w * x) * dt, e = Math.exp(-w * dt); o.v = (o.v - w * k) * e; o.x = to + (x + k) * e; if (Math.abs(o.x - to) < .0004 && Math.abs(o.v) < .002) { o.x = to; o.v = 0; } return o.x; }; // a soft spring: eases into motion as well as out of it
+const su = { x: 0, v: 0 }, st = { x: 0, v: 0 };
 const sections = $$('main > section:not(.stage), footer').map(el => { const c = getComputedStyle(el); return { el, bg: c.backgroundColor, ink: c.color }; });
 const nav = $('.nav');
 
 const below = motion(calm);
 let renderer, stage, u = 0, lastCur = -1, intro = calm ? 0 : 1, t0 = performance.now(), time = 0, lastNav = '';
 const WHITE = hex('#FFFFFF'), WARM = hex('#FFC873'), MAROON = hex('#5A0F1E'); let tail = 0;
-const tailNow = () => { const past = scrollY - stageEl.offsetTop - scrollable(), m = meltLength(); return past <= 0 ? 0 : past < m ? past / m : 1 + clamp((past - m) / innerHeight); }; // 0-1: the colour melts, 1-2: the sweet leaves as the shop arrives
-const target = () => clamp((scrollY - stageEl.offsetTop) / scrollable(), 0, 1) * UNITS;
+const tailNow = () => { const past = scrollY - geo.top - scrollable(), m = meltLength(); return past <= 0 ? 0 : past < m ? past / m : 1 + clamp((past - m) / geo.view); }; // 0-1: the colour melts, 1-2: the sweet leaves as the shop arrives
+const target = () => clamp((scrollY - geo.top) / scrollable(), 0, 1) * UNITS;
 
 function paint(s) {
   const i = Math.min(Math.floor(s), LAST), j = Math.min(i + 1, LAST), k = s - i, kc = step(.15, .85, k);
   const melt = step(.05, .95, tail), leave = calm ? 0 : clamp(tail - 1);
   const bg = css(mix3(mix3(mix3(beats[i]._bg, beats[j]._bg, kc), WARM, step(.02, .6, tail)), WHITE, step(.42, .98, tail))), ink = css(melt > .45 ? beats[0]._ink : k < .5 ? beats[i]._ink : beats[j]._ink);
   pin.style.backgroundColor = bg; pin.style.setProperty('--glow', mix(beats[i]._glow, beats[j]._glow, kc) * (1 - melt)); pin.style.setProperty('--mist', step(0, .3, leave)); pin.style.color = ink;
-  const W = innerWidth, H = pin.clientHeight, tall = W / H < .85, n = shown.length;
+  const W = innerWidth, H = pin.clientHeight, tall = W / H < .85, n = acts.length;
   view.style.transform = leave ? `translateY(${leave * H * .38}px)` : ''; view.style.opacity = 1 - step(.3, .85, leave);
   wordsEl.style.transform = leave ? `translateY(${leave * H * .16}px)` : ''; wordsEl.style.opacity = 1 - step(.25, .75, leave);
   copyEl.style.opacity = picker.style.opacity = 1 - step(0, .28, leave); words[LAST].style.color = css(mix3(hex(beats[LAST].pop), MAROON, melt));
@@ -209,38 +222,56 @@ function frame(now) {
   requestAnimationFrame(frame); tick(now);
 }
 function tick(now) {
-  const gap = now - t0, dt = Math.min(.05, gap / 1000); t0 = now; time += calm ? 0 : dt; below.update(dt);
-  const vis = stageEl.getBoundingClientRect().bottom > 0; let n;
+  const gap = now - t0, dt = Math.min(.05, gap / 1000); t0 = now; time += calm ? 0 : dt;
+  const vis = scrollY < geo.top + geo.h; let n;
+  for (const x of sections) { const r = x.el.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) n = { ink: x.ink, bg: x.bg, cb: x.bg }; } // read first, then move things
+  const inside = n; below.update(dt);
   if (vis) {
-    const t = target(); u += (t - u) * (calm ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(t - u) < .0005) u = t;
+    const t = target(); su.x = u; u = calm ? t : follow(su, t, 12, dt);
     if (intro > 0) intro = Math.max(0, intro - dt / 1.9);
-    const tt = tailNow(); tail += (tt - tail) * (calm ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(tt - tail) < .0005) tail = tt;
+    const tt = tailNow(); st.x = tail; tail = calm ? tt : follow(st, tt, 14, dt);
     const s = Math.min(dwell(u), LAST), c = paint(s);
-    if (stage) { stage.tail = clamp(tail); stage.update(s, dt, intro * intro * (3 - 2 * intro)); stage.render(); if (!eased && gap < 400) { slow = clamp(slow + (gap > 30 ? 1 : -1), 0, 60); if (slow === 60) { eased = true; fit(); } } }
-    n = { ink: c.ink, bg: 'transparent', cb: c.bg };
+    if (stage) { stage.tail = clamp(tail); stage.update(s, dt, intro * intro * (3 - 2 * intro)); stage.render(); if (!eased && gap < 400) { slow = clamp(slow + (gap > 30 ? 1 : -1), 0, 60); if (slow === 60) { eased = true; fit(true); } } }
+    n = inside || { ink: c.ink, bg: 'transparent', cb: c.bg };
   }
-  for (const x of sections) { const r = x.el.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) n = { ink: x.ink, bg: x.bg, cb: x.bg }; }
   const k = n && n.ink + n.bg + n.cb; if (n && k !== lastNav) { lastNav = k; nav.style.setProperty('--nc', n.ink); nav.classList.toggle('lit', n.ink.match(/\d+/g).slice(0, 3).reduce((a, b) => a + +b, 0) > 380); nav.style.setProperty('--nb', n.bg); nav.style.setProperty('--cb', n.cb); }
 }
 
+/* ---------- Logo intro ---------- */
+async function opening() { // waits for the logo to finish drawing, then sends it to its place in the header while the stage makes its entrance
+  const box = $('.intro'), mark = $('.ilogo', box), home = $('.logo'), away = () => { box.remove(); home.style.visibility = ''; };
+  if (calm || scrollY > innerHeight * .5) return away(); // less motion asked for, or the page was reopened further down
+  const skip = new Promise(r => ['wheel', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, r, { once: true, passive: true })));
+  const drawn = Promise.all(mark.getAnimations({ subtree: true }).map(a => a.finished)).then(() => new Promise(r => setTimeout(r, 350)));
+  await Promise.race([drawn, skip, new Promise(r => setTimeout(r, 3500))]);
+  mark.getAnimations({ subtree: true }).forEach(a => a.finish()); box.style.animation = 'none'; box.style.pointerEvents = 'none'; home.style.visibility = 'hidden';
+  const a = mark.getBoundingClientRect(), b = $('img', home).getBoundingClientRect();
+  $('.veil', box).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, delay: 120, easing: 'ease-in-out', fill: 'both' });
+  mark.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width},${b.height / a.height})` }], { duration: 950, easing: 'cubic-bezier(.65,0,.15,1)', fill: 'both' }).finished.then(away, away);
+}
+
 /* ---------- Start ---------- */
-await Promise.race([document.fonts.load('100px Abril Fatface'), new Promise(r => setTimeout(r, 2500))]);
+await Promise.race([Promise.all([document.fonts.load('100px Abril Fatface'), document.fonts.load('700 100px Cinzel')]), new Promise(r => setTimeout(r, 1200))]);
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  stage = new Stage(renderer, shown, lite);
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 1.5, alpha: true, powerPreference: 'high-performance' });
+  stage = new Stage(renderer, acts);
 } catch (err) { console.error('3D is unavailable, showing the page without it', err); stage = null; }
-fit(); addEventListener('resize', fit); document.fonts.addEventListener('loadingdone', fit);
-let px = null;
-view.addEventListener('pointerdown', e => { px = e.clientX; });
+fit(true); addEventListener('resize', fit); document.fonts.addEventListener('loadingdone', () => fit(true));
+let px = null, from = null;
+view.addEventListener('pointerdown', e => { px = e.clientX; from = [e.clientX, e.clientY]; });
+const under = e => { const r = canvas.getBoundingClientRect(); return stage && tailNow() < .5 && stage.hit((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1); };
+view.addEventListener('click', e => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) return; const p = under(e); if (p?.set) openGroup(p.set); }); // a drag turns it, a click opens it
+view.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && px === null) view.style.cursor = under(e)?.set ? 'pointer' : ''; });
 addEventListener('pointermove', e => {
   if (!stage) return; if (e.pointerType === 'mouse') { stage.mx = e.clientX / innerWidth * 2 - 1; stage.my = e.clientY / innerHeight * 2 - 1; }
   if (px !== null) { const d = e.clientX - px; px = e.clientX; stage.spin += d * .009; stage.vel = d * .25; }
 });
 ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => px = null));
+if (stage) await Promise.race([stage.load(Math.round(target())), new Promise(r => setTimeout(r, 1500))]); // the entrance starts once there is something to show
+u = target(); t0 = performance.now(); tick(t0); // draws the first picture behind the logo, so nothing has to be prepared mid-flight
+await opening();
 u = target(); t0 = performance.now(); requestAnimationFrame(frame);
 if (DEV) window.turn = (b, a) => { seek(b); stage.items.forEach(i => i.a = a); seek(b); };
 if (DEV) window.go = y => { scrollTo({ top: y, behavior: 'instant' }); below.jump(); };
-if (DEV) window.after = q => { seek(LAST); const m = meltLength(), y = stageEl.offsetTop + scrollable() + (q < 1 ? q * m : m + (q - 1) * innerHeight); scrollTo({ top: y, behavior: 'instant' }); u = UNITS; tail = q; below.jump(); t0 = performance.now(); tick(t0); };
-if (DEV) window.seek = (b, t = 3) => { intro = 0; time = t; scrollTo({ top: stageEl.offsetTop + b / UNITS * scrollable(), behavior: 'instant' }); u = b; t0 = performance.now(); for (let i = 0; i < 3; i++) tick(t0); };
+if (DEV) window.after = q => { seek(LAST); const m = meltLength(), y = geo.top + scrollable() + (q < 1 ? q * m : m + (q - 1) * geo.view); scrollTo({ top: y, behavior: 'instant' }); u = UNITS; tail = q; su.v = st.v = 0; below.jump(); t0 = performance.now(); tick(t0); };
+if (DEV) window.seek = (b, t = 3) => { intro = 0; time = t; scrollTo({ top: geo.top + b / UNITS * scrollable(), behavior: 'instant' }); u = b; su.v = 0; t0 = performance.now(); for (let i = 0; i < 3; i++) tick(t0); };

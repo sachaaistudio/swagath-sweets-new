@@ -52,12 +52,13 @@ export const PRODUCTS = [
   ...GIFTS, ...HAMPERS,
 ];
 // The groups in the shop, in order. Products without a `cat` are sweets. `note` shows under the group's heading, `photo` and `focus` are its picture tile.
+// A `model` gives the group its own moment in the 3D scroll, after the sweets, with `word` behind it and `line` beside it.
 export const GROUPS = [
   { id: 'sweets', name: 'Sweets', photo: jamun, focus: '50% 88%', note: 'Kaju katli, assorted and dry fruit sweets are at 2026 catalogue prices. The rest are sample prices for now.' },
-  { id: 'boxes', name: 'Sweet boxes', photo: 'img/s-14.webp', focus: '46% 50%', note: 'Ready to gift. 2026 catalogue prices, box included.' },
-  { id: 'premium', name: 'Premium boxes', photo: 'img/mdf-11.webp', focus: '56% 50%', note: 'Sweets and namkeen in our finest boxes. 2026 catalogue prices, box included.' },
-  { id: 'dryfruit', name: 'Dry fruit boxes', photo: 'img/df-35.webp', focus: '50% 50%', note: '2026 catalogue prices, box or tray included.' },
-  { id: 'hampers', name: 'Gift hampers', photo: 'img/hamper-4.webp', focus: '50% 60%', note: 'Message us for sizes and prices.' },
+  { id: 'boxes', name: 'Sweet boxes', model: 'boxes', word: 'Sweet boxes', line: 'Assorted sweets, burfi and namkeen in printed boxes, ready to gift.', photo: 'img/s-14.webp', focus: '46% 50%', note: 'Ready to gift. 2026 catalogue prices, box included.' },
+  { id: 'premium', name: 'Premium boxes', model: 'premium', word: 'Premium boxes', line: 'Sweets, namkeen and dry fruit, packed in our finest keepsake boxes.', photo: 'img/mdf-11.webp', focus: '56% 50%', note: 'Sweets and namkeen in our finest boxes. 2026 catalogue prices, box included.' },
+  { id: 'dryfruit', name: 'Dry fruit boxes', model: 'dryfruit', word: 'Dry fruits', line: 'Cashews, almonds, walnuts and raisins in decorated boxes and trays.', photo: 'img/df-35.webp', focus: '50% 50%', note: '2026 catalogue prices, box or tray included.' },
+  { id: 'hampers', name: 'Gift hampers', model: 'hampers', word: 'Gift hampers', line: 'Baskets and chocolate towers, dressed with net, flowers and ribbon.', photo: 'img/hamper-4.webp', focus: '50% 60%', note: 'Message us for sizes and prices.' },
 ];
 export const groupOf = p => p.cat || 'sweets';
 // The four in the Bestsellers section, in order. Confirmed by the shop; change the ids here if that changes.
