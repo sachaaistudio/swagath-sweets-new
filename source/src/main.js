@@ -12,6 +12,7 @@ import { favs, isFav, toggleFav, onFavs } from './favs.js';
 import { search } from './search.js';
 import { Stage } from './stage.js';
 import { motion } from './motion.js';
+import { glider } from './glide.js';
 import { clamp, step, hex, mix, mix3 } from './textures.js';
 
 const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
@@ -45,12 +46,12 @@ picker.innerHTML = acts.map((p, i) => `<button type="button" data-beat="${i + 1}
 const words = $$('span', wordsEl), copies = [...copyEl.children], picks = $$('button', picker);
 
 const meltLength = () => geo.h * MELT / (UNITS * STEP + MELT + 100), scrollable = () => geo.h - geo.view - meltLength();
-const goBeat = i => scrollTo({ top: geo.top + i / UNITS * scrollable(), behavior: calm ? 'auto' : 'smooth' });
+const glide = glider(calm), goBeat = i => glide.go(geo.top + i / UNITS * scrollable());
 picker.addEventListener('click', e => { const b = e.target.closest('button'); if (b) goBeat(+b.dataset.beat); });
 $$('a[href="#sweets"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goBeat(1); }));
 
 /* ---------- Shop ---------- */
-const PEEK = 9; // a long group starts with this many, and a button shows the rest
+const PEEK = 8; // a long group starts with this many, and a button shows the rest
 const grid = $('.grid'), groups = $('.groups'), more = $('.more'); let group = 'sweets', full = false;
 const img = p => `alt="${p.name}" src="${p.photo}" ${p.photo.startsWith('data:') ? '' : 'loading="lazy" '}decoding="async" style="object-position:${p.focus}"`;
 const askFor = p => `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(`Hi Swagath Sweets, I’d like to know the sizes and prices for: ${p.name} (gift hampers).`)}`;
@@ -63,7 +64,7 @@ const cardOf = p => `<article class="card" data-id="${p.id}">
 groups.innerHTML = GROUPS.map(g => `<button type="button" class="tile" data-group="${g.id}"><img alt="" decoding="async" src="${g.photo}" style="object-position:${g.focus}"><span>${g.name}</span></button>`).join('');
 function drawShop(id, all) {
   group = id; full = all; const g = GROUPS.find(x => x.id === id), list = PRODUCTS.filter(p => groupOf(p) === id), wide = id !== 'sweets', cut = wide && !all && list.length > PEEK + 3;
-  grid.classList.toggle('wide', wide); grid.classList.toggle('pair', list.length === 4); grid.innerHTML = (cut ? list.slice(0, PEEK) : list).map(cardOf).join('');
+  grid.classList.toggle('wide', wide); grid.innerHTML = (cut ? list.slice(0, PEEK) : list).map(cardOf).join('');
   $('.ghead h3').textContent = g.name; $('.ghead p').textContent = g.note; more.hidden = !cut; more.textContent = 'See more';
   $$('button', groups).forEach(b => b.setAttribute('aria-pressed', b.dataset.group === id)); marks();
 }
@@ -79,7 +80,7 @@ function plusOne(b) { // floats up from the button on each click
   const i = document.createElement('span'); i.className = 'plus'; i.setAttribute('aria-hidden', 'true'); i.textContent = '+1'; b.append(i); setTimeout(() => i.remove(), 900);
 }
 drawShop('sweets', false);
-function openGroup(id) { drawShop(id, false); below.refresh(); let y = 0; for (let e = $('.ghead'); e; e = e.offsetParent) y += e.offsetTop; scrollTo({ top: y - 100, behavior: calm ? 'auto' : 'smooth' }); } // straight down to that section
+function openGroup(id) { drawShop(id, false); below.refresh(); let y = 0; for (let e = $('.ghead'); e; e = e.offsetParent) y += e.offsetTop; glide.go(y - 100); } // straight down to that section
 groups.addEventListener('click', e => { const b = e.target.closest('button'); if (b) openGroup(b.dataset.group); });
 copyEl.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openGroup(b.dataset.open); });
 more.addEventListener('click', () => { drawShop(group, true); below.refresh(); $('.heart', grid.children[PEEK]).focus({ preventScroll: true }); });
@@ -152,7 +153,7 @@ document.addEventListener('click', e => {
   if (fav) { const id = fav.dataset.fav; toggleFav(id); if (!box) say(`${PRODUCTS.find(p => p.id === id).name} ${isFav(id) ? 'added to' : 'removed from'} favourites`); else if (!fav.isConnected) ($('.heart', box) || $('.close', box)).focus(); }
   if (look) see(look.dataset.see);
   if (q) { const { q: k, by } = q.dataset; change(k, +by); ($(`[data-q="${k}"][data-by="${by}"]`) || $('.close', drawer)).focus(); }
-  if (t.closest('[data-shop]')) { box.close(); $('#shop').scrollIntoView(); }
+  if (t.closest('[data-shop]')) { box.close(); glide.go($('#shop').offsetTop); }
   if (t.closest('[data-checkout]')) $('.note').textContent = 'This is a sample store, so checkout isn’t connected yet. No order has been placed.';
   if (box && (t.closest('.close') || t === box)) box.close();
 });
@@ -176,17 +177,20 @@ function fit(force) {
   Object.assign(geo, { w: W, view: H, h, top: stageEl.offsetTop });
   words.forEach((w, i) => { w.style.fontSize = '100px'; sizes[i] = Math.min(W * .82 / w.offsetWidth, H * (tall ? .21 : .315) / 100) * 100; w.style.fontSize = sizes[i] + 'px'; });
   const mark = $('.mark'); mark.style.fontSize = '100px'; mark.style.fontSize = W * .965 / $('.word').offsetWidth * 100 + 'px';
-  if (stage) { renderer.setPixelRatio(eased ? Math.max(1, Math.min(devicePixelRatio, 1.5)) : clamp(devicePixelRatio, 1.5, lite ? 1.75 : 2)); renderer.setSize(W, H, false); stage.size(W, H); }
+  sharpen();
 }
+function sharpen() { if (stage) { renderer.setPixelRatio(eased ? Math.min(devicePixelRatio, 1.25) : clamp(devicePixelRatio, 1.5, lite ? 1.75 : 2)); renderer.setSize(geo.w, geo.view, false); stage.size(geo.w, geo.view); } }
 const css = c => `rgb(${c.map(v => Math.round(v * 255)).join()})`;
-const dwell = u => u - .6 * Math.sin(u * Math.PI * 2) / (Math.PI * 2); // slows down around each item but never stops, so every bit of scroll moves something
+const dwell = u => u - .3 * Math.sin(u * Math.PI * 2) / (Math.PI * 2); // slows down around each item but never stops, so every bit of scroll moves something
 const follow = (o, to, w, dt) => { const x = o.x - to, k = (o.v + w * x) * dt, e = Math.exp(-w * dt); o.v = (o.v - w * k) * e; o.x = to + (x + k) * e; if (Math.abs(o.x - to) < .0004 && Math.abs(o.v) < .002) { o.x = to; o.v = 0; } return o.x; }; // a soft spring: eases into motion as well as out of it
 const su = { x: 0, v: 0 }, st = { x: 0, v: 0 };
 const sections = $$('main > section:not(.stage), footer').map(el => { const c = getComputedStyle(el); return { el, bg: c.backgroundColor, ink: c.color }; });
+const place = () => sections.forEach(x => { x.y = x.el.offsetTop; x.h = x.el.offsetHeight; }); new ResizeObserver(place).observe($('main')); place(); // known in advance, so a scrolling frame never has to ask for the layout
+const glow = $('.glow'), mist = $('.mist'); const put = (el, k, v) => { const c = el._was ||= {}; if (c[k] !== v) { c[k] = v; el.style[k] = v; } }; // writes only what changed
 const nav = $('.nav');
 
 const below = motion(calm);
-let renderer, stage, u = 0, lastCur = -1, intro = calm ? 0 : 1, t0 = performance.now(), time = 0, lastNav = '';
+let renderer, stage, u = 0, lastCur = -1, intro = calm ? 0 : 1, t0 = performance.now(), time = 0, lastNav = '', lastY = -1, still = 0, held = !calm;
 const WHITE = hex('#FFFFFF'), WARM = hex('#FFC873'), MAROON = hex('#5A0F1E'); let tail = 0;
 const tailNow = () => { const past = scrollY - geo.top - scrollable(), m = meltLength(); return past <= 0 ? 0 : past < m ? past / m : 1 + clamp((past - m) / geo.view); }; // 0-1: the colour melts, 1-2: the sweet leaves as the shop arrives
 const target = () => clamp((scrollY - geo.top) / scrollable(), 0, 1) * UNITS;
@@ -195,21 +199,21 @@ function paint(s) {
   const i = Math.min(Math.floor(s), LAST), j = Math.min(i + 1, LAST), k = s - i, kc = step(.15, .85, k);
   const melt = step(.05, .95, tail), leave = calm ? 0 : clamp(tail - 1);
   const bg = css(mix3(mix3(mix3(beats[i]._bg, beats[j]._bg, kc), WARM, step(.02, .6, tail)), WHITE, step(.42, .98, tail))), ink = css(melt > .45 ? beats[0]._ink : k < .5 ? beats[i]._ink : beats[j]._ink);
-  pin.style.backgroundColor = bg; pin.style.setProperty('--glow', mix(beats[i]._glow, beats[j]._glow, kc) * (1 - melt)); pin.style.setProperty('--mist', step(0, .3, leave)); pin.style.color = ink;
-  const W = innerWidth, H = pin.clientHeight, tall = W / H < .85, n = acts.length;
-  view.style.transform = leave ? `translateY(${leave * H * .38}px)` : ''; view.style.opacity = 1 - step(.3, .85, leave);
-  wordsEl.style.transform = leave ? `translateY(${leave * H * .16}px)` : ''; wordsEl.style.opacity = 1 - step(.25, .75, leave);
-  copyEl.style.opacity = picker.style.opacity = 1 - step(0, .28, leave); words[LAST].style.color = css(mix3(hex(beats[LAST].pop), MAROON, melt));
+  put(pin, 'backgroundColor', bg); put(glow, 'opacity', mix(beats[i]._glow, beats[j]._glow, kc) * (1 - melt)); put(mist, 'opacity', step(0, .3, leave)); put(pin, 'color', ink);
+  const W = geo.w, H = geo.view, tall = W / H < .85, n = acts.length;
+  put(view, 'transform', leave ? `translateY(${leave * H * .38}px)` : 'none'); put(view, 'opacity', 1 - step(.3, .85, leave));
+  put(wordsEl, 'transform', leave ? `translateY(${leave * H * .16}px)` : 'none'); put(wordsEl, 'opacity', 1 - step(.25, .75, leave));
+  put(copyEl, 'opacity', 1 - step(0, .28, leave)); put(picker, 'opacity', 1 - step(0, .28, leave)); put(words[LAST], 'color', css(mix3(hex(beats[LAST].pop), MAROON, melt)));
   words.forEach((w, b) => {
-    const d = b - s, on = Math.abs(d) < .98; w.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
+    const d = b - s, on = Math.abs(d) < .98; put(w, 'visibility', on ? 'visible' : 'hidden'); if (!on) return;
     const side = b >= 1 && b <= n, y = H * (tall ? .27 : .25), up = !side || (b === 1 && d > 0);
     const x = side && !(b === 1 && d > 0) ? d * W * 1.05 : 0, yy = up ? d * H * .75 : 0;
     const rise = b === 0 && intro > 0 ? intro ** 3 * H * .5 : 0;
-    w.style.transform = `translate(-50%,-50%) translate(${x}px,${y + yy + rise}px)`;
-    w.style.opacity = 1 - step(.35, .8, Math.abs(d));
+    put(w, 'transform', `translate(-50%,-50%) translate(${x}px,${y + yy + rise}px)`);
+    put(w, 'opacity', 1 - step(.35, .8, Math.abs(d)));
   });
   const cur = Math.round(s);
-  copies.forEach((c, b) => { const o = 1 - step(.12, .42, Math.abs(b - s)); c.style.opacity = o; c.style.transform = `translateY(${(b - s) * 40}px)`; });
+  copies.forEach((c, b) => { const o = 1 - step(.12, .42, Math.abs(b - s)); put(c, 'visibility', o ? 'visible' : 'hidden'); if (o) { put(c, 'opacity', o); put(c, 'transform', `translateY(${(b - s) * 40}px)`); } else put(c, 'opacity', 0); });
   if (cur !== lastCur) {
     copies.forEach((c, b) => c.inert = b !== cur); lastCur = cur;
     const on = cur >= 1 && cur <= n; picker.style.visibility = on ? 'visible' : 'hidden';
@@ -223,37 +227,39 @@ function frame(now) {
 }
 function tick(now) {
   const gap = now - t0, dt = Math.min(.05, gap / 1000); t0 = now; time += calm ? 0 : dt;
-  const vis = scrollY < geo.top + geo.h; let n;
-  for (const x of sections) { const r = x.el.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) n = { ink: x.ink, bg: x.bg, cb: x.bg }; } // read first, then move things
+  glide.update(dt); const Y = scrollY, vis = Y < geo.top + geo.h; let n;
+  if (Math.abs(Y - lastY) > .5) { lastY = Y; still = 0; } else still += dt;
+  for (const x of sections) if (x.y - Y <= 36 && x.y + x.h - Y > 36) n = { ink: x.ink, bg: x.bg, cb: x.bg };
   const inside = n; below.update(dt);
   if (vis) {
-    const t = target(); su.x = u; u = calm ? t : follow(su, t, 12, dt);
-    if (intro > 0) intro = Math.max(0, intro - dt / 1.9);
-    const tt = tailNow(); st.x = tail; tail = calm ? tt : follow(st, tt, 14, dt);
+    const t = target(); su.x = u; u = calm ? t : follow(su, t, 22, dt);
+    if (intro > 0 && !held) intro = Math.max(0, intro - dt / 1.5);
+    const tt = tailNow(); st.x = tail; tail = calm ? tt : follow(st, tt, 22, dt);
     const s = Math.min(dwell(u), LAST), c = paint(s);
-    if (stage) { stage.tail = clamp(tail); stage.update(s, dt, intro * intro * (3 - 2 * intro)); stage.render(); if (!eased && gap < 400) { slow = clamp(slow + (gap > 30 ? 1 : -1), 0, 60); if (slow === 60) { eased = true; fit(true); } } }
+    if (stage) { stage.tail = clamp(tail); stage.update(s, dt, intro * intro * (3 - 2 * intro)); stage.render(); if (!eased && !held && !document.hidden && gap < 200) { slow = clamp(slow + (gap > 24 ? 1 : -1), 0, 60); if (slow === 60 && still > .5) { eased = true; sharpen(); } } } // never resized while the page is moving
     n = inside || { ink: c.ink, bg: 'transparent', cb: c.bg };
   }
   const k = n && n.ink + n.bg + n.cb; if (n && k !== lastNav) { lastNav = k; nav.style.setProperty('--nc', n.ink); nav.classList.toggle('lit', n.ink.match(/\d+/g).slice(0, 3).reduce((a, b) => a + +b, 0) > 380); nav.style.setProperty('--nb', n.bg); nav.style.setProperty('--cb', n.cb); }
 }
 
 /* ---------- Logo intro ---------- */
-async function opening() { // waits for the logo to finish drawing, then sends it to its place in the header while the stage makes its entrance
-  const box = $('.intro'), mark = $('.ilogo', box), home = $('.logo'), away = () => { box.remove(); home.style.visibility = ''; };
+async function opening(ready) { // waits for the logo to finish drawing, then sends it to its place in the header while the stage makes its entrance
+  const box = $('.intro'), mark = $('.ilogo', box), home = $('.logo'), away = () => { held = false; box.remove(); home.style.visibility = ''; };
   if (calm || scrollY > innerHeight * .5) return away(); // less motion asked for, or the page was reopened further down
   const skip = new Promise(r => ['wheel', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, r, { once: true, passive: true })));
   const drawn = Promise.all(mark.getAnimations({ subtree: true }).map(a => a.finished)).then(() => new Promise(r => setTimeout(r, 350)));
-  await Promise.race([drawn, skip, new Promise(r => setTimeout(r, 3500))]);
+  await Promise.race([Promise.all([drawn, ready]), skip, new Promise(r => setTimeout(r, 4000))]);
   mark.getAnimations({ subtree: true }).forEach(a => a.finish()); box.style.animation = 'none'; box.style.pointerEvents = 'none'; home.style.visibility = 'hidden';
   const a = mark.getBoundingClientRect(), b = $('img', home).getBoundingClientRect();
-  $('.veil', box).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, delay: 120, easing: 'ease-in-out', fill: 'both' });
+  held = false; // the sweets make their entrance while the logo is still on its way up
+  $('.veil', box).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 60, easing: 'ease-in-out', fill: 'both' });
   mark.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width},${b.height / a.height})` }], { duration: 950, easing: 'cubic-bezier(.65,0,.15,1)', fill: 'both' }).finished.then(away, away);
 }
 
 /* ---------- Start ---------- */
 await Promise.race([Promise.all([document.fonts.load('100px Abril Fatface'), document.fonts.load('700 100px Cinzel')]), new Promise(r => setTimeout(r, 1200))]);
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 1.5, alpha: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
   stage = new Stage(renderer, acts);
 } catch (err) { console.error('3D is unavailable, showing the page without it', err); stage = null; }
 fit(true); addEventListener('resize', fit); document.fonts.addEventListener('loadingdone', () => fit(true));
@@ -267,10 +273,10 @@ addEventListener('pointermove', e => {
   if (px !== null) { const d = e.clientX - px; px = e.clientX; stage.spin += d * .009; stage.vel = d * .25; }
 });
 ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => px = null));
-if (stage) await Promise.race([stage.load(Math.round(target())), new Promise(r => setTimeout(r, 1500))]); // the entrance starts once there is something to show
-u = target(); t0 = performance.now(); tick(t0); // draws the first picture behind the logo, so nothing has to be prepared mid-flight
-await opening();
-u = target(); t0 = performance.now(); requestAnimationFrame(frame);
+const loaded = stage ? stage.load(Math.round(target())) : { first: null, all: null }; // every picture is unpacked and drawn once behind the logo, so nothing is left to prepare while scrolling
+await Promise.race([loaded.first, new Promise(r => setTimeout(r, 1500))]);
+u = target(); t0 = performance.now(); requestAnimationFrame(frame); // the page is already running underneath, so it answers to scrolling at any moment
+opening(loaded.all);
 if (DEV) window.turn = (b, a) => { seek(b); stage.items.forEach(i => i.a = a); seek(b); };
 if (DEV) window.go = y => { scrollTo({ top: y, behavior: 'instant' }); below.jump(); };
 if (DEV) window.after = q => { seek(LAST); const m = meltLength(), y = geo.top + scrollable() + (q < 1 ? q * m : m + (q - 1) * geo.view); scrollTo({ top: y, behavior: 'instant' }); u = UNITS; tail = q; su.v = st.v = 0; below.jump(); t0 = performance.now(); tick(t0); };

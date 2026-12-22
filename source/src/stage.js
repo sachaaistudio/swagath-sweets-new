@@ -14,12 +14,12 @@ export class Stage {
     this.swing = 0; this.lastSpin = 0;
     this.spin = 0; this.vel = 0; this.px = 0; this.py = 0; this.mx = 0; this.my = 0;
   }
-  // Unpacks every picture before it is needed, the one in view first, then its neighbours, one at a time. Resolves when the first is ready.
+  // Unpacks every picture before it is needed, the one in view first, then its neighbours, one at a time. `first` resolves when there is something to show, `all` when nothing is left to do.
   load(at = 1) {
     const order = [...this.items].sort((a, b) => Math.abs(a.i + 1 - at) - Math.abs(b.i + 1 - at));
     const first = order[0].cut.load(this.r);
-    first.then(async () => { for (const it of order.slice(1)) { await it.cut.load(this.r); await new Promise(r => setTimeout(r, 30)); } });
-    return first;
+    const all = first.then(async () => { for (const it of order.slice(1)) { await it.cut.load(this.r); await new Promise(r => requestAnimationFrame(r)); this.warm = it; } });
+    return { first, all };
   }
   size(w, h) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.tall = w / h < .85; }
   get gap() { return clamp(4.9 * this.cam.aspect / 1.6, 3.3, 5.6); }
@@ -39,12 +39,15 @@ export class Stage {
       it.cut.visible = far < 1.75; if (far >= 1.75) { it.a = 0; continue; }
       if (near > .5) it.a += dt; // each one arrives at its best angle, then starts to turn
       const hop = Math.sin(clamp(far) * Math.PI) * .22 + (first ? intro * .9 : 0) + (last ? Math.sin(tail * Math.PI) * .12 : 0);
-      it.cut.place(this.cam, d * this.gap, hop, -far * 1.1, mix(.82, 1, step(0, 1, near)), soft(Math.sin(it.a * .75) * .38 + clamp(d, -1, 1) * -.8 + this.swing + this.px * .12 + (first ? intro * .8 : 0) + (last ? Math.sin(tail * Math.PI * 2) * .5 : 0)), this.tall ? 1.07 : 1.12, step(.2, .8, s) * (1 - clamp(this.tail || 0)));
+      it.cut.place(this.cam, d * this.gap, hop, -far * 1.1, mix(.82, 1, step(0, 1, near)), soft(Math.sin(it.a * .75) * .38 + clamp(d, -1, 1) * -.8 + this.swing + this.px * .12 + (first ? intro * .8 + Math.max(0, 1 - s) * -.3 : 0) + (last ? Math.sin(tail * Math.PI * 2) * .5 : 0)), this.tall ? 1.07 : 1.12, step(.2, .8, s) * (1 - clamp(this.tail || 0)));
     }
   }
   hit(x, y) { // which item is under the pointer (x and y from -1 to 1)
     this.ray ||= new THREE.Raycaster(); this.ray.setFromCamera(new THREE.Vector2(x, -y), this.cam); this.scene.updateMatrixWorld();
     return this.items.find(it => it.cut.obj.visible && this.ray.intersectObject(it.cut.mesh).length)?.p;
   }
-  render() { this.r.render(this.scene, this.cam); }
+  render() {
+    const w = this.warm; this.warm = null; if (w && !w.cut.obj.visible) { const z = w.cut.obj.scale.x; w.cut.visible = true; w.cut.obj.scale.setScalar(1e-6); this.r.render(this.scene, this.cam); w.cut.obj.scale.setScalar(z); w.cut.visible = false; } // a first drawing too small to see, so the graphics card has it ready
+    this.r.render(this.scene, this.cam);
+  }
 }
