@@ -117,12 +117,17 @@ function drawCart() {
   $('.dfoot').innerHTML = c.list.length ? `<a class="btn" data-wa="cart" target="_blank" rel="noopener">Order on WhatsApp</a><button type="button" class="plain" data-checkout>Check out online</button><p class="note" role="status"></p>` : '';
   linkWa(); marks(); fitBill();
 }
-function fitBill() { // the whole bill is always in view: first as printed, then with less air, then with the items side by side, then smaller
-  if (!drawer.open) return; const roll = $('.roll', drawer), paper = $('.paper', drawer), n = cart().list.length, wide = innerWidth > 900;
-  const fits = (cols, tight, z) => { drawer.dataset.cols = cols; drawer.classList.toggle('tight', tight); paper.style.zoom = z; return roll.scrollHeight <= roll.clientHeight; };
-  if (fits(1, false, 1)) return;
-  for (const cols of wide ? [1, 2, 3] : [1]) { if (cols > 1 && n < cols * 2) break; for (let z = 1; z >= (wide ? .86 : .8); z -= .03) if (fits(cols, true, z)) return; }
-  const cols = wide ? Math.min(3, Math.max(1, n >> 1)) : 1; for (let z = .85; z >= .44; z -= .03) if (fits(cols, true, z)) return;
+function fitBill() { // the whole bill is always in view and always runs down to the buttons: large when there is room, then with less air, then with the items side by side, then smaller
+  if (!drawer.open) return; const roll = $('.roll', drawer), paper = $('.paper', drawer), n = cart().list.length, wide = innerWidth > 900, css = getComputedStyle(roll);
+  const room = () => roll.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+  const fits = (cols, tight, z) => { drawer.dataset.cols = cols; drawer.classList.toggle('tight', tight); paper.style.minHeight = ''; paper.style.setProperty('--air', '0px'); paper.style.setProperty('--tall', '0px'); paper.style.zoom = z; return paper.getBoundingClientRect().height <= room(); };
+  const search = () => {
+    for (let z = wide ? 1.12 : 1; z >= .94; z -= .03) if (fits(1, false, z)) return;
+    for (const cols of wide ? [1, 2, 3] : [1]) { if (cols > 1 && n < cols * 2) break; for (let z = wide ? 1.12 : 1; z >= (wide ? .86 : .8); z -= .03) if (fits(cols, true, z)) return; }
+    const cols = wide ? Math.min(3, Math.max(1, n >> 1)) : 1; for (let z = .85; z >= .44; z -= .03) if (fits(cols, true, z)) return;
+  };
+  search(); const z = +paper.style.zoom, spare = Math.max(0, (room() - paper.getBoundingClientRect().height - 2) / z), rows = Math.ceil(n / drawer.dataset.cols) || 1, tall = Math.min(40, spare * .25), air = Math.min(12, Math.floor((spare - tall) / rows / 2)); // what is left over goes to the barcode, then between the items, then stays as blank paper above the total
+  paper.style.setProperty('--tall', tall + 'px'); paper.style.setProperty('--air', air + 'px'); paper.style.minHeight = Math.floor((room() - 1) / z) + 'px';
 }
 addEventListener('resize', fitBill); document.fonts.addEventListener('loadingdone', fitBill);
 
