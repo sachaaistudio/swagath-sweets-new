@@ -15,3 +15,11 @@ export function change(key, by) {
   subs.forEach(f => f(key, by));
 }
 export const onCart = f => subs.push(f);
+
+// The bill keeps one number for as long as the cart has something in it: today's date, then six digits. The shop sees the same number in the WhatsApp order.
+const BILL = 'swagath-bill'; let bill = null; try { bill = localStorage.getItem(BILL); } catch {}
+export function billNo() {
+  if (!/^\d{12}$/.test(bill || '')) { const d = new Date(), two = n => String(n % 100).padStart(2, '0'); bill = two(d.getDate()) + two(d.getMonth() + 1) + two(d.getFullYear()) + String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'); try { localStorage.setItem(BILL, bill); } catch {} }
+  return bill;
+}
+export function endBill() { bill = null; try { localStorage.removeItem(BILL); } catch {} }

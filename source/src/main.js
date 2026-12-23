@@ -5,9 +5,10 @@ import laddu from './img/cut-laddu.webp';
 import jamun from './img/cut-jamun.webp';
 import katli from './img/cut-katli.webp';
 import mysore from './img/cut-mysore.webp';
-import logo from './img/swagath-logo.png';
-import logoLight from './img/swagath-logo-light.png'; // cream lettering, for dark backgrounds
-import { cart, change, onCart, money, priceOf } from './cart.js';
+import logo from './img/swagath-logo.inline.webp';
+import logoLight from './img/swagath-logo-light.inline.webp'; // cream lettering, for dark backgrounds
+import { cart, change, onCart, money, priceOf, billNo, endBill } from './cart.js';
+import { barcode } from './receipt.js';
 import { favs, isFav, toggleFav, onFavs } from './favs.js';
 import { search } from './search.js';
 import { Stage } from './stage.js';
@@ -36,7 +37,7 @@ const beats = [
 const LAST = beats.length - 1, UNITS = LAST + .35;
 
 const stageEl = $('.stage'), pin = $('.pin'), view = $('.view'), canvas = $('canvas'), wordsEl = $('.words'), copyEl = $('.copy'), picker = $('.picker');
-const STEP = 80; // scroll (vh) from one item to the next
+const STEP = 120; // scroll (vh) from one item to the next: more means slower, the page only ever moves as far as the visitor scrolls
 const MELT = 85; // extra scroll (vh) after the last sweet, while the dark stage turns into the white shop
 stageEl.style.height = UNITS * STEP + MELT + 100 + 'vh';
 const geo = { top: 0, h: 1, view: 1 }; // measured in fit(), so scrolling never has to ask the page for its layout. `view` ignores a phone's address bar coming and going
@@ -53,7 +54,7 @@ $$('a[href="#sweets"]').forEach(a => a.addEventListener('click', e => { e.preven
 /* ---------- Shop ---------- */
 const PEEK = 8; // a long group starts with this many, and a button shows the rest
 const grid = $('.grid'), groups = $('.groups'), more = $('.more'); let group = 'sweets', full = false;
-const img = p => `alt="${p.name}" src="${p.photo}" ${p.photo.startsWith('data:') ? '' : 'loading="lazy" '}decoding="async" style="object-position:${p.focus}"`;
+const img = p => `alt="${p.name}" src="${p.photo}" loading="lazy" decoding="async" style="object-position:${p.focus}"`;
 const askFor = p => `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(`Hi Swagath Sweets, I’d like to know the sizes and prices for: ${p.name} (gift hampers).`)}`;
 const ask = p => `<a class="btn ask" href="${askFor(p)}" target="_blank" rel="noopener" aria-label="Ask about ${p.name} on WhatsApp">Ask on WhatsApp</a>`;
 const cardOf = p => `<article class="card" data-id="${p.id}">
@@ -61,7 +62,7 @@ const cardOf = p => `<article class="card" data-id="${p.id}">
   <div class="row"><h3>${p.name}</h3>${p.ask ? '' : `<b>${money(p.price)}</b>`}</div><p>${p.line}</p>
   <div class="act">${p.ask ? ask(p) : `<fieldset class="packs" aria-label="Pack size for ${p.name}">${packsOf(p).map((k, i) => `<label><input type="radio" name="pack-${p.id}" value="${k.id}" ${i ? '' : 'checked'}><span>${k.label}</span></label>`).join('')}</fieldset>
   <button class="btn add" type="button" data-card="${p.id}" aria-label="Add ${p.name} to cart">Add to cart</button>`}</div></article>`;
-groups.innerHTML = GROUPS.map(g => `<button type="button" class="tile" data-group="${g.id}"><img alt="" decoding="async" src="${g.photo}" style="object-position:${g.focus}"><span>${g.name}</span></button>`).join('');
+groups.innerHTML = GROUPS.map(g => `<button type="button" class="tile" data-group="${g.id}"><img alt="" loading="lazy" decoding="async" src="${g.photo}" style="object-position:${g.focus}"><span>${g.name}</span></button>`).join('');
 function drawShop(id, all) {
   group = id; full = all; const g = GROUPS.find(x => x.id === id), list = PRODUCTS.filter(p => groupOf(p) === id), wide = id !== 'sweets', cut = wide && !all && list.length > PEEK + 3;
   grid.classList.toggle('wide', wide); grid.innerHTML = (cut ? list.slice(0, PEEK) : list).map(cardOf).join('');
@@ -85,12 +86,11 @@ groups.addEventListener('click', e => { const b = e.target.closest('button'); if
 copyEl.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openGroup(b.dataset.open); });
 more.addEventListener('click', () => { drawShop(group, true); below.refresh(); $('.heart', grid.children[PEEK]).focus({ preventScroll: true }); });
 const CUT = { laddu, jamun, katli, mysore }; // these stand free of a background; any other sweet shows its photo in a round frame
-$('.best ul').innerHTML = BEST.map(id => PRODUCTS.find(p => p.id === id)).map(p => { const k = packsOf(p)[0], cut = CUT[p.model]; return `<li><div class="dish"><img ${cut ? '' : 'class="round" '}decoding="async" alt="" src="${cut || p.photo}"></div>
+$('.best ul').innerHTML = BEST.map(id => PRODUCTS.find(p => p.id === id)).map(p => { const k = packsOf(p)[0], cut = CUT[p.model]; return `<li><div class="dish"><img ${cut ? '' : 'class="round" '}loading="lazy" decoding="async" alt="" src="${cut || p.photo}"></div>
   <h3>${p.name}</h3><p><b>${money(priceOf(p, k))}</b> for ${k.label}</p>
   <div class="act">${heart(p)}<button class="btn add" type="button" data-add="${p.id}:${k.id}" aria-label="Add ${p.name} to cart">Add to cart</button></div></li>`; }).join('');
 grid.addEventListener('change', e => { const c = e.target.closest('.card'), p = PRODUCTS.find(x => x.id === c.dataset.id); if (p.photos) $('.photo', c).src = p.photos[e.target.value]; $('.row b', c).textContent = money(priceOf(p, packsOf(p).find(k => k.id === e.target.value))); });
 
-(async () => { for (const i of $$('.card .photo:not([loading])')) await i.decode().catch(() => {}); })(); // ready before the cards slide in
 $$('[data-logo]').forEach(i => i.src = i.dataset.logo ? logoLight : logo);
 
 /* ---------- Cart ---------- */
@@ -108,16 +108,19 @@ for (const t of ['pointerenter', 'focusin']) addedBox.addEventListener(t, () => 
 for (const t of ['pointerleave', 'focusout']) addedBox.addEventListener(t, waitAdded);
 function drawCart() {
   const c = cart(); $('b', cartBtn).textContent = c.count; cartBtn.setAttribute('aria-label', `Cart, ${c.count} ${c.count === 1 ? 'item' : 'items'}`);
-  $('.lines', drawer).innerHTML = c.list.length ? c.list.map(l => `<li><img alt="" src="${l.p.photo}" style="object-position:${l.p.focus}"><strong>${l.p.name}<small>${l.pack.label}</small></strong><b>${money(l.sum)}</b>
-    <div class="qty"><button type="button" data-q="${l.key}" data-by="-1" aria-label="Remove one ${l.p.name}, ${l.pack.label}">−</button><b>${l.qty}</b><button type="button" data-q="${l.key}" data-by="1" aria-label="Add one ${l.p.name}, ${l.pack.label}">+</button></div></li>`).join('')
-    : `<li class="empty" style="display:block">Nothing in here yet.<br><button type="button" class="btn" data-shop>Shop sweets</button></li>`;
-  $('.dfoot').innerHTML = c.list.length ? `<div class="tot"><span>Total</span><span>${money(c.total)}</span></div><a class="btn" data-wa="cart" target="_blank" rel="noopener">Order on WhatsApp</a><button type="button" class="plain" data-checkout>Check out online</button><p class="note" role="status"></p>` : '';
+  const full = c.list.length > 0, no = full ? billNo() : endBill();
+  $('.billtop').innerHTML = `<p class="shopname">Swagath Sweets</p><p>${SHOP.address[0]}<br>${SHOP.address[2]}<br>${SHOP.phone}</p>${full ? `<p class="when"><span>${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span><span>${c.count} ${c.count === 1 ? 'item' : 'items'}</span></p>` : ''}`;
+  $('.lines', drawer).innerHTML = full ? c.list.map((l, i) => `<li><i aria-hidden="true">${String(i + 1).padStart(2, '0')}</i><strong>${l.p.name}</strong><b>${money(l.sum)}</b>
+    <small>${l.pack.label}</small><div class="qty"><button type="button" data-q="${l.key}" data-by="-1" aria-label="Remove one ${l.p.name}, ${l.pack.label}">−</button><b>${l.qty}</b><button type="button" data-q="${l.key}" data-by="1" aria-label="Add one ${l.p.name}, ${l.pack.label}">+</button></div></li>`).join('')
+    : `<li class="empty">Nothing in here yet.<br><button type="button" class="btn" data-shop>Shop sweets</button></li>`;
+  $('.billend').innerHTML = full ? `<p class="sub"><span>Subtotal</span><span>${money(c.total)}</span></p><p class="tot"><span>Total</span><span>${money(c.total)}</span></p>${barcode(no)}<p class="no"><span class="hid">Order number </span>${no.slice(0, 6)} ${no.slice(6)}</p>` : '';
+  $('.dfoot').innerHTML = c.list.length ? `<a class="btn" data-wa="cart" target="_blank" rel="noopener">Order on WhatsApp</a><button type="button" class="plain" data-checkout>Check out online</button><p class="note" role="status"></p>` : '';
   linkWa(); marks();
 }
 
 /* ---------- WhatsApp ---------- */
 function linkWa() {
-  const c = cart(), order = `Hi Swagath Sweets, I’d like to order:\n${c.list.map(l => `${l.qty} × ${l.p.name}, ${l.pack.label}: ${money(l.sum)}`).join('\n')}\nTotal: ${money(c.total)}`;
+  const c = cart(), order = `Hi Swagath Sweets, I’d like to order:\n${c.list.map(l => `${l.qty} × ${l.p.name}, ${l.pack.label}: ${money(l.sum)}`).join('\n')}\nTotal: ${money(c.total)}${c.list.length ? `\nOrder no. ${billNo()}` : ''}`;
   $$('[data-wa]').forEach(a => a.href = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(a.dataset.wa === 'cart' ? order : 'Hi Swagath Sweets, I have a question.')}`);
 }
 
@@ -181,7 +184,6 @@ function fit(force) {
 }
 function sharpen() { if (stage) { renderer.setPixelRatio(eased ? Math.min(devicePixelRatio, 1.25) : clamp(devicePixelRatio, 1.5, lite ? 1.75 : 2)); renderer.setSize(geo.w, geo.view, false); stage.size(geo.w, geo.view); } }
 const css = c => `rgb(${c.map(v => Math.round(v * 255)).join()})`;
-const dwell = u => u - .3 * Math.sin(u * Math.PI * 2) / (Math.PI * 2); // slows down around each item but never stops, so every bit of scroll moves something
 const follow = (o, to, w, dt) => { const x = o.x - to, k = (o.v + w * x) * dt, e = Math.exp(-w * dt); o.v = (o.v - w * k) * e; o.x = to + (x + k) * e; if (Math.abs(o.x - to) < .0004 && Math.abs(o.v) < .002) { o.x = to; o.v = 0; } return o.x; }; // a soft spring: eases into motion as well as out of it
 const su = { x: 0, v: 0 }, st = { x: 0, v: 0 };
 const sections = $$('main > section:not(.stage), footer').map(el => { const c = getComputedStyle(el); return { el, bg: c.backgroundColor, ink: c.color }; });
@@ -235,7 +237,7 @@ function tick(now) {
     const t = target(); su.x = u; u = calm ? t : follow(su, t, 22, dt);
     if (intro > 0 && !held) intro = Math.max(0, intro - dt / 1.5);
     const tt = tailNow(); st.x = tail; tail = calm ? tt : follow(st, tt, 22, dt);
-    const s = Math.min(dwell(u), LAST), c = paint(s);
+    const s = Math.min(u, LAST), c = paint(s);
     if (stage) { stage.tail = clamp(tail); stage.update(s, dt, intro * intro * (3 - 2 * intro)); stage.render(); if (!eased && !held && !document.hidden && gap < 200) { slow = clamp(slow + (gap > 24 ? 1 : -1), 0, 60); if (slow === 60 && still > .5) { eased = true; sharpen(); } } } // never resized while the page is moving
     n = inside || { ink: c.ink, bg: 'transparent', cb: c.bg };
   }
@@ -247,17 +249,18 @@ async function opening(ready) { // waits for the logo to finish drawing, then se
   const box = $('.intro'), mark = $('.ilogo', box), home = $('.logo'), away = () => { held = false; box.remove(); home.style.visibility = ''; };
   if (calm || scrollY > innerHeight * .5) return away(); // less motion asked for, or the page was reopened further down
   const skip = new Promise(r => ['wheel', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, r, { once: true, passive: true })));
-  const drawn = Promise.all(mark.getAnimations({ subtree: true }).map(a => a.finished)).then(() => new Promise(r => setTimeout(r, 350)));
-  await Promise.race([Promise.all([drawn, ready]), skip, new Promise(r => setTimeout(r, 4000))]);
+  const drawn = Promise.all(mark.getAnimations({ subtree: true }).map(a => a.finished)).then(() => new Promise(r => setTimeout(r, 220)));
+  await Promise.race([Promise.all([drawn, ready]), skip, new Promise(r => setTimeout(r, 8000))]);
   mark.getAnimations({ subtree: true }).forEach(a => a.finish()); box.style.animation = 'none'; box.style.pointerEvents = 'none'; home.style.visibility = 'hidden';
   const a = mark.getBoundingClientRect(), b = $('img', home).getBoundingClientRect();
   held = false; // the sweets make their entrance while the logo is still on its way up
-  $('.veil', box).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 60, easing: 'ease-in-out', fill: 'both' });
-  mark.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width},${b.height / a.height})` }], { duration: 950, easing: 'cubic-bezier(.65,0,.15,1)', fill: 'both' }).finished.then(away, away);
+  $('.veil', box).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560, delay: 40, easing: 'ease-in-out', fill: 'both' });
+  mark.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width},${b.height / a.height})` }], { duration: 800, easing: 'cubic-bezier(.65,0,.15,1)', fill: 'both' }).finished.then(away, away);
 }
 
 /* ---------- Start ---------- */
-await Promise.race([Promise.all([document.fonts.load('100px Abril Fatface'), document.fonts.load('700 100px Cinzel')]), new Promise(r => setTimeout(r, 1200))]);
+const wait = ms => new Promise(r => setTimeout(r, ms)), fontCss = $('#fonts');
+const fonts = Promise.race([(fontCss.media === 'all' ? Promise.resolve() : new Promise(r => fontCss.addEventListener('load', r, { once: true }))).then(() => Promise.all([document.fonts.load('100px Abril Fatface'), document.fonts.load('700 100px Cinzel')])), wait(1200)]);
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
   stage = new Stage(renderer, acts);
@@ -273,10 +276,10 @@ addEventListener('pointermove', e => {
   if (px !== null) { const d = e.clientX - px; px = e.clientX; stage.spin += d * .009; stage.vel = d * .25; }
 });
 ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => px = null));
-const loaded = stage ? stage.load(Math.round(target())) : { first: null, all: null }; // every picture is unpacked and drawn once behind the logo, so nothing is left to prepare while scrolling
-await Promise.race([loaded.first, new Promise(r => setTimeout(r, 1500))]);
+const loaded = stage ? stage.load(Math.round(target()), i => (!held && intro > 0 && u < .2) || (still < .15 && Math.abs(i + 1 - u) > 1.6)) : { first: null, all: null }; // every picture is unpacked and drawn once behind the logo, so nothing is left to prepare while scrolling
+await fonts; fit(true);
 u = target(); t0 = performance.now(); requestAnimationFrame(frame); // the page is already running underneath, so it answers to scrolling at any moment
-opening(loaded.all);
+opening(loaded.first && loaded.first.then(() => Promise.race([loaded.all, wait(350)]))); // waits for the ladoo; the others get a moment, then keep arriving in the background
 if (DEV) window.turn = (b, a) => { seek(b); stage.items.forEach(i => i.a = a); seek(b); };
 if (DEV) window.go = y => { scrollTo({ top: y, behavior: 'instant' }); below.jump(); };
 if (DEV) window.after = q => { seek(LAST); const m = meltLength(), y = geo.top + scrollable() + (q < 1 ? q * m : m + (q - 1) * geo.view); scrollTo({ top: y, behavior: 'instant' }); u = UNITS; tail = q; su.v = st.v = 0; below.jump(); t0 = performance.now(); tick(t0); };

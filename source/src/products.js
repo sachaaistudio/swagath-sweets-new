@@ -4,19 +4,19 @@
 // Gift boxes are in catalogue.js.
 // `photo` is the shop picture and `focus` the part of it to keep in view ("50% 80%" = lower down).
 // `stage: true` plus a `model` (a cutout picture in cutout.js) gives the product its own moment in the 3D scroll.
-import kaju from './img/kaju-kathli.webp';
-import milk from './img/milk-burfi.webp';
-import almond from './img/almond-burfi.webp';
-import kova from './img/kova-ladoo.webp';
-import mysore from './img/mysore-pak.webp';
-import poota from './img/pootarekulu.webp';
-import kalakand from './img/kalakand.webp';
-import dry from './img/dry-fruit-bites.webp';
-import fruit from './img/fruit-bites.webp';
-import rasmalai from './img/rasmalai.webp';
-import jamun from './img/gulab-jamun.webp';
-import ladoo from './img/motichoor-ladoo.webp';
-import tub from './img/gift-tub.webp';
+import kaju from './img/kaju-kathli-s.webp';
+import milk from './img/milk-burfi-s.webp';
+import almond from './img/almond-burfi-s.webp';
+import kova from './img/kova-ladoo-s.webp';
+import mysore from './img/mysore-pak-s.webp';
+import poota from './img/pootarekulu-s.webp';
+import kalakand from './img/kalakand-s.webp';
+import dry from './img/dry-fruit-bites-s.webp';
+import fruit from './img/fruit-bites-s.webp';
+import rasmalai from './img/rasmalai-s.webp';
+import jamun from './img/gulab-jamun-s.webp';
+import ladoo from './img/motichoor-ladoo-s.webp';
+import tub from './img/gift-tub-s.webp';
 import { GIFTS, HAMPERS } from './catalogue.js';
 
 export const PACKS = [

@@ -81,7 +81,23 @@ footer{background:var(--cream);display:flex;align-items:center;flex-wrap:wrap;ga
 .lines img{width:84px;height:84px;border-radius:var(--r);object-fit:cover;grid-row:span 2}.lines strong{font-weight:600;font-size:1.12rem;line-height:1.2}.lines small{display:block;font-size:.98rem;font-weight:400}
 .qty{display:flex;align-items:center;gap:6px}.qty button{width:44px;height:44px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:1.4rem;line-height:1}.qty b{min-width:28px;text-align:center}
 .empty{padding:8vh 0;font-size:1.25rem}.empty .btn{margin-top:20px}
-.dfoot{padding:20px 24px calc(24px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}.dfoot:empty{display:none}.dfoot .btn{width:100%}.tot span+span{color:var(--red)}.tot{display:flex;justify-content:space-between;font-size:1.35rem;font-weight:600;margin-bottom:14px}.note{margin-top:12px;font-weight:500}
+.dfoot{padding:20px 24px calc(24px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}.dfoot:empty{display:none}.dfoot .btn{width:100%}.note{margin-top:12px;font-weight:500}
+/* The cart is a printed bill: paper with torn edges lying on the brand maroon */
+.till{--paper:#F5EDDC;--print:#2E2723;background:var(--maroon);color:var(--cream);width:min(480px,100vw)}.till h2{color:var(--gold)}.till .dhead{padding-bottom:12px}.till :focus-visible{outline-color:var(--gold)}
+.roll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 28px 28px;scrollbar-width:thin;scrollbar-color:rgba(255,239,201,.4) transparent}.print{filter:drop-shadow(0 10px 16px rgba(18,0,6,.45))}
+.paper{--t:11px;color:var(--print);font:500 .95rem/1.5 'JetBrains Mono',Consolas,ui-monospace,monospace;font-variant-ligatures:none;padding:34px 24px 32px;
+ background:linear-gradient(100deg,rgba(90,60,30,0) 61%,rgba(90,60,30,.05) 63.5%,rgba(255,255,255,.24) 64%,rgba(255,255,255,0) 68%),repeating-linear-gradient(rgba(90,60,30,.028) 0 1px,transparent 1px 4px),var(--paper);
+ -webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/var(--t) 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/var(--t) 51% repeat-x;mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/var(--t) 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/var(--t) 51% repeat-x}
+.till[open] .print{animation:print .9s .22s steps(18) both}@keyframes print{from{clip-path:inset(-10px -40px 100%)}to{clip-path:inset(-10px -40px -40px)}}
+.paper :focus-visible{outline-color:var(--red)}.billtop{text-align:center;font-size:.8rem}.shopname{font-weight:700;font-size:1.55rem;line-height:1.2;text-transform:uppercase;margin-bottom:8px}
+.when,.sub,.tot{display:flex;justify-content:space-between;gap:16px}.when{margin-top:14px;padding-top:10px;border-top:1.5px solid}
+.paper .lines{overflow:visible;padding:12px 0;margin-top:10px;border-block:1.5px dashed}.paper .lines li{grid-template-columns:2ch 1fr auto;gap:0 14px;padding:7px 0;align-items:baseline}
+.paper i{font-style:normal}.paper .lines strong{font-size:.95rem;font-weight:500;line-height:1.35;text-transform:uppercase;overflow-wrap:anywhere}.paper .lines li>b{font-weight:500;justify-self:end}.paper .lines small{grid-column:2;font-size:.82rem;align-self:center}
+.paper .qty{gap:0;margin-right:-12px}.paper .qty button{width:40px;height:40px;background:none;color:inherit;font-size:1.15rem;border-radius:8px}.paper .qty button:hover{background:rgba(46,39,35,.1)}.paper .qty b{min-width:2ch;font-weight:700}
+.paper .lines:has(.empty){border-bottom:0;padding-bottom:0}.paper .lines .empty{display:block;text-align:center;padding:28px 0;font-size:1rem}.paper .btn{font-family:var(--sans)}
+.sub{margin-top:14px;text-transform:uppercase}.tot{font-size:1.45rem;font-weight:700;text-transform:uppercase;margin-top:4px}
+.bars{display:block;width:100%;height:76px;margin-top:22px;fill:currentColor}.no{text-align:center;font-size:1.15rem;letter-spacing:.08em;margin-top:4px}.hid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.till .dfoot{background:none;border-top:1px solid rgba(255,239,201,.22);padding-inline:28px;padding-top:16px}
 .ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.wa{fill:currentColor}
 .findbtn,.favbtn{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;background:none;border:0;border-radius:99px;flex:none}
 .findbtn{gap:10px;padding:0 18px 0 14px;box-shadow:inset 0 0 0 1.5px currentColor;width:clamp(194px,17vw,250px);justify-content:flex-start;font-weight:500}
@@ -153,10 +169,10 @@ html{font-size:93.75%}.buy small{font-size:.88rem}.copy p{font-size:.98rem}.more
    The line sits 147-151 px down the 217 px logo. Plain CSS, so it plays while the rest of the page is still loading; it clears itself if the script never runs. */
 .intro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;animation:introgone .4s 12s forwards}.intro .veil{position:absolute;inset:0;background:var(--cream)}
 .ilogo{position:relative;width:min(460px,70vw);aspect-ratio:480/217;transform-origin:0 0;will-change:transform}
-.ilogo i{position:absolute;left:0;width:100%;overflow:hidden}.ilogo b{position:absolute;left:0;top:0;width:100%;aspect-ratio:480/217;background:url(./img/logo-intro.webp) 0 0/100% 100%}
+.ilogo i{position:absolute;left:0;width:100%;overflow:hidden}.ilogo b{position:absolute;left:0;top:0;width:100%;aspect-ratio:480/217;background:url(./img/logo-intro.inline.webp) 0 0/100% 100%}
 .ilogo .up{top:0;height:69.4%}.ilogo .down{top:69.3%;bottom:0}.ilogo .rule{top:67.95%;height:1%;min-height:1px;background:#E00A0B}
 .ilogo .down b{transform:translateY(-69.3%)}
-.ilogo .rule{animation:irule .6s cubic-bezier(.6,0,.2,1) .1s backwards}.ilogo .up b{animation:iup .95s cubic-bezier(.2,.75,.2,1) .5s backwards}.ilogo .down b{animation:idown .8s cubic-bezier(.2,.75,.2,1) .8s backwards}
+.ilogo .rule{animation:irule .4s cubic-bezier(.6,0,.2,1) .05s backwards}.ilogo .up b{animation:iup .7s cubic-bezier(.2,.75,.2,1) .28s backwards}.ilogo .down b{animation:idown .6s cubic-bezier(.2,.75,.2,1) .45s backwards}
 @keyframes irule{from{transform:scaleX(0)}}@keyframes iup{from{transform:translateY(70%)}}@keyframes idown{from{transform:translateY(-100.5%)}}@keyframes introgone{to{opacity:0;visibility:hidden}}
 
 /* A smaller catalogue: more to a row, with lighter words and buttons. Two to a row on a phone */

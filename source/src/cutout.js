@@ -67,19 +67,19 @@ export class Cutout {
     }
     this.v = new THREE.Vector3();
   }
+  fetch() { return this.got ||= (async () => { const img = new Image(); img.src = this.src; try { await img.decode(); } catch { await new Promise(r => { if (img.complete) r(); else img.onload = img.onerror = r; }); } return img; })(); }
   load(renderer) { // unpacked off to the side and handed to the graphics card now, so nothing stalls when it slides into view
     return this.loading ||= (async () => {
-      const img = new Image(); img.src = this.src;
-      try { await img.decode(); } catch { await new Promise(r => { if (img.complete) r(); else img.onload = img.onerror = r; }); }
+      const img = await this.fetch(); if (!img.naturalWidth) return;
       try { this.tex.image = await createImageBitmap(img, { premultiplyAlpha: 'none' }); } catch { this.tex.image = img; }
-      this.tex.needsUpdate = true; renderer.initTexture(this.tex); this.layers?.forEach(q => renderer.initTexture(q.material.map)); this.mesh.visible = true;
+      this.tex.needsUpdate = true; renderer.initTexture(this.tex); this.layers?.forEach(q => renderer.initTexture(q.material.map)); this.mesh.visible = true; this.since = performance.now();
     })();
   }
-  set visible(v) { this.obj.visible = this.shade.visible = v; }
+  set visible(v) { this.obj.visible = this.shade.visible = v && this.mesh.visible; }
   place(cam, x, y, z, scale, turn, big = 1, dark = 0) { // big: overall size, grown upwards from the foot so the plate stays where it stands
     this.v.copy(this.home); this.v.x += x; this.v.y += y + (this.m.foot - this.m.cy) * PX * ((this.m.base ? big * scale : big) - 1); this.v.z += z;
     this.obj.position.copy(cam.position).lerp(this.v, NEAR); this.obj.quaternion.copy(cam.quaternion); this.obj.scale.setScalar(PX * NEAR * scale * big); this.shade.scale.setScalar(this.m.base ? big * scale : big); this.turns?.forEach(g => g.rotation.y = turn + (this.m.base.yaw || 0)); // yaw: how far round the box already stood in its photo
-    this.spin.rotation.y = turn;
-    this.shade.position.x = this.home.x + x; this.shade.position.z = this.footZ + z; for (const q of this.layers || this.shade.children) q.material.opacity = (q.strength + (1 - q.strength) * dark) * Math.max(0, 1 - y * 1.1);
+    this.spin.rotation.y = turn; const seen = this.mesh.material.opacity = Math.min(1, (performance.now() - (this.since ?? Infinity)) / 350 || 0); // a picture that arrives late fades in
+    this.shade.position.x = this.home.x + x; this.shade.position.z = this.footZ + z; for (const q of this.layers || this.shade.children) q.material.opacity = (q.strength + (1 - q.strength) * dark) * Math.max(0, 1 - y * 1.1) * Math.max(0, seen);
   }
 }

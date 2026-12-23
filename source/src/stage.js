@@ -15,10 +15,11 @@ export class Stage {
     this.spin = 0; this.vel = 0; this.px = 0; this.py = 0; this.mx = 0; this.my = 0;
   }
   // Unpacks every picture before it is needed, the one in view first, then its neighbours, one at a time. `first` resolves when there is something to show, `all` when nothing is left to do.
-  load(at = 1) {
+  // Downloads run side by side; handing one to the graphics card waits for a still moment while `busy(i)` says the page is moving and that item is far off.
+  load(at = 1, busy = () => false) {
     const order = [...this.items].sort((a, b) => Math.abs(a.i + 1 - at) - Math.abs(b.i + 1 - at));
     const first = order[0].cut.load(this.r);
-    const all = first.then(async () => { for (const it of order.slice(1)) { await it.cut.load(this.r); await new Promise(r => requestAnimationFrame(r)); this.warm = it; } });
+    const all = first.then(async () => { order.forEach(it => it.cut.fetch()); for (const it of order.slice(1)) { await it.cut.fetch(); while (busy(it.i)) await new Promise(r => setTimeout(r, 60)); await it.cut.load(this.r); await new Promise(r => requestAnimationFrame(r)); this.warm = it; } });
     return { first, all };
   }
   size(w, h) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.tall = w / h < .85; }
