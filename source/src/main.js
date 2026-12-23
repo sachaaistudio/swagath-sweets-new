@@ -109,14 +109,22 @@ for (const t of ['pointerleave', 'focusout']) addedBox.addEventListener(t, waitA
 function drawCart() {
   const c = cart(); $('b', cartBtn).textContent = c.count; cartBtn.setAttribute('aria-label', `Cart, ${c.count} ${c.count === 1 ? 'item' : 'items'}`);
   const full = c.list.length > 0, no = full ? billNo() : endBill();
-  $('.billtop').innerHTML = `<p class="shopname">Swagath Sweets</p><p>${SHOP.address[0]}<br>${SHOP.address[2]}<br>${SHOP.phone}</p>${full ? `<p class="when"><span>${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span><span>${c.count} ${c.count === 1 ? 'item' : 'items'}</span></p>` : ''}`;
+  $('.billtop').innerHTML = `<p class="shopname">Swagath Sweets</p><p class="addr"><span>${SHOP.address[0]}</span><span>${SHOP.address[2]}</span><span>${SHOP.phone}</span></p>${full ? `<p class="when"><span>${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span><span>${c.count} ${c.count === 1 ? 'item' : 'items'}</span></p>` : ''}`;
   $('.lines', drawer).innerHTML = full ? c.list.map((l, i) => `<li><i aria-hidden="true">${String(i + 1).padStart(2, '0')}</i><strong>${l.p.name}</strong><b>${money(l.sum)}</b>
     <small>${l.pack.label}</small><div class="qty"><button type="button" data-q="${l.key}" data-by="-1" aria-label="Remove one ${l.p.name}, ${l.pack.label}">−</button><b>${l.qty}</b><button type="button" data-q="${l.key}" data-by="1" aria-label="Add one ${l.p.name}, ${l.pack.label}">+</button></div></li>`).join('')
     : `<li class="empty">Nothing in here yet.<br><button type="button" class="btn" data-shop>Shop sweets</button></li>`;
   $('.billend').innerHTML = full ? `<p class="sub"><span>Subtotal</span><span>${money(c.total)}</span></p><p class="tot"><span>Total</span><span>${money(c.total)}</span></p>${barcode(no)}<p class="no"><span class="hid">Order number </span>${no.slice(0, 6)} ${no.slice(6)}</p>` : '';
   $('.dfoot').innerHTML = c.list.length ? `<a class="btn" data-wa="cart" target="_blank" rel="noopener">Order on WhatsApp</a><button type="button" class="plain" data-checkout>Check out online</button><p class="note" role="status"></p>` : '';
-  linkWa(); marks();
+  linkWa(); marks(); fitBill();
 }
+function fitBill() { // the whole bill is always in view: first as printed, then with less air, then with the items side by side, then smaller
+  if (!drawer.open) return; const roll = $('.roll', drawer), paper = $('.paper', drawer), n = cart().list.length, wide = innerWidth > 900;
+  const fits = (cols, tight, z) => { drawer.dataset.cols = cols; drawer.classList.toggle('tight', tight); paper.style.zoom = z; return roll.scrollHeight <= roll.clientHeight; };
+  if (fits(1, false, 1)) return;
+  for (const cols of wide ? [1, 2, 3] : [1]) { if (cols > 1 && n < cols * 2) break; for (let z = 1; z >= (wide ? .86 : .8); z -= .03) if (fits(cols, true, z)) return; }
+  const cols = wide ? Math.min(3, Math.max(1, n >> 1)) : 1; for (let z = .85; z >= .44; z -= .03) if (fits(cols, true, z)) return;
+}
+addEventListener('resize', fitBill); document.fonts.addEventListener('loadingdone', fitBill);
 
 /* ---------- WhatsApp ---------- */
 function linkWa() {
@@ -157,10 +165,10 @@ document.addEventListener('click', e => {
   if (look) see(look.dataset.see);
   if (q) { const { q: k, by } = q.dataset; change(k, +by); ($(`[data-q="${k}"][data-by="${by}"]`) || $('.close', drawer)).focus(); }
   if (t.closest('[data-shop]')) { box.close(); glide.go($('#shop').offsetTop); }
-  if (t.closest('[data-checkout]')) $('.note').textContent = 'This is a sample store, so checkout isn’t connected yet. No order has been placed.';
+  if (t.closest('[data-checkout]')) { $('.note').textContent = 'This is a sample store, so checkout isn’t connected yet. No order has been placed.'; fitBill(); }
   if (box && (t.closest('.close') || t === box)) box.close();
 });
-cartBtn.addEventListener('click', () => { hideAdded(); drawCart(); drawer.showModal(); });
+cartBtn.addEventListener('click', () => { hideAdded(); drawCart(); drawer.showModal(); fitBill(); });
 onCart(drawCart); drawCart();
 
 const maps = q => `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Swagath Sweets, ' + q)}" target="_blank" rel="noopener">Get directions</a>`;
